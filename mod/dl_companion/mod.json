@@ -1,0 +1,9 @@
+{
+  "name": "Dancing Line Companion",
+  "id": "dancingline-companion-mod",
+  "version": "0.5.0",
+  "author": "云纪",
+  "languages": ["zh", "en"],
+  "repository": "https://github.com/Unnori/cortico-world-dancingline",
+  "description": "Dancing Line in-game companion overlay, bilingual preset cues, WebSocket telemetry bridge, and Guide-Path Autopilot [Beta] (by 云纪)."
+}

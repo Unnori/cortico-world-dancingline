@@ -1,0 +1,459 @@
+{
+  "tools": [
+    {
+      "name": "dl_status",
+      "description": "Inspect mod install, WS link, current run state, autopilot status, and recent level history.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "tags": [
+        "read"
+      ],
+      "summary": {
+        "zh": "查看 Mod 状态、进度与战绩。",
+        "en": "Check Mod install, link, state, and history."
+      }
+    },
+    {
+      "name": "dl_say",
+      "description": "Show a short speech bubble (<36 chars) and optional mood portrait in-game.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Short bubble text."
+          },
+          "duration_sec": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Seconds visible (default 4.2)."
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "focus",
+              "happy",
+              "celebrate",
+              "sad",
+              "shock"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "tags": [
+        "act"
+      ],
+      "summary": {
+        "zh": "发送游戏内短气泡与表情。",
+        "en": "Show an in-game bubble and mood."
+      }
+    },
+    {
+      "name": "dl_set_lines",
+      "description": "Switch line preset, patch cue lines, or save/update as a custom preset.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preset": {
+            "type": "string",
+            "description": "Built-in (companion_neutral/companion_en/coach/chill/minimal/silent) or custom preset ID."
+          },
+          "custom_preset_name": {
+            "type": "string",
+            "description": "Optional name to save/update the resulting cue lines as a player custom preset."
+          },
+          "default_lines": {
+            "type": "object",
+            "description": "Partial companion-mode lines override."
+          },
+          "autopilot_lines": {
+            "type": "object",
+            "description": "Partial autopilot-mode lines override."
+          },
+          "level_key": {
+            "type": "string",
+            "description": "Level key for per-level override."
+          },
+          "level_lines": {
+            "type": "object",
+            "description": "Per-level lines/percents override."
+          }
+        },
+        "required": []
+      },
+      "tags": [
+        "act"
+      ],
+      "summary": {
+        "zh": "切换台词预设或写自定义台词。",
+        "en": "Switch preset or save custom cue lines."
+      }
+    },
+    {
+      "name": "dl_catalog",
+      "description": "List discovered Dancing Line levels with unlock, clear, perfect, best %, diamonds, crowns, duration.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "unlocked",
+              "uncompleted",
+              "imperfect",
+              "played"
+            ],
+            "description": "Default: unlocked."
+          }
+        },
+        "required": []
+      },
+      "tags": [
+        "read"
+      ],
+      "summary": {
+        "zh": "读取歌单解锁与通关进度。",
+        "en": "List catalog levels and progress."
+      }
+    },
+    {
+      "name": "dl_set_mode",
+      "description": "Switch companion/autopilot BEFORE run start. Autopilot requires user confirmation (risk_acknowledged=true).",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "companion",
+              "autopilot"
+            ]
+          },
+          "risk_acknowledged": {
+            "type": "boolean",
+            "description": "True ONLY after user confirmed save-write & cheat risks."
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "tags": [
+        "act"
+      ],
+      "summary": {
+        "zh": "开跑前切换手操/实验性代玩模式。",
+        "en": "Switch manual/experimental autopilot mode."
+      }
+    },
+    {
+      "name": "dl_read_intel",
+      "description": "Inspect compact level intel or a local time window around crashes/missed diamonds (v1 auto-generates on enter; avoid scanning the full chart).",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "Optional level key (works even after exiting to menu)."
+          },
+          "center_time": {
+            "type": "number",
+            "description": "Recommended: inspect +/-window_sec around a crash or missed-diamond time."
+          },
+          "window_sec": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 15,
+            "description": "Half-window seconds when center_time is set (default 5)."
+          },
+          "start_step": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based click index (default 1)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 80,
+            "description": "Page size (default 30, max 80)."
+          }
+        },
+        "required": []
+      },
+      "tags": [
+        "read"
+      ],
+      "summary": {
+        "zh": "仅按时间窗查看局部引导拍点与断裂。",
+        "en": "Inspect local guide window and breaks."
+      }
+    },
+    {
+      "name": "dl_write_playbook",
+      "description": "Rebuild/override Playbook manually for active level (v1 auto-drafts from HintTapField on first enter).",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "Short revision note."
+          },
+          "use_reference_draft": {
+            "type": "boolean",
+            "description": "Rebuild [time]->Tap draft from HintTapField guide timeline."
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step_id": {
+                  "type": "integer"
+                },
+                "target_time": {
+                  "type": "number"
+                },
+                "new_time": {
+                  "type": "number"
+                },
+                "delta_sec": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "tap",
+                    "pause"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "tap",
+                    "pause"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "time"
+              ]
+            }
+          }
+        },
+        "required": [
+          "summary"
+        ]
+      },
+      "tags": [
+        "act"
+      ],
+      "summary": {
+        "zh": "重建/覆盖秘籍（进关默认自动生成v1）。",
+        "en": "Rebuild Playbook (v1 auto-drafts on enter)."
+      }
+    },
+    {
+      "name": "dl_patch_playbook",
+      "description": "Patch Playbook steps (shift time, insert_steps for missing turns, remove_step_ids for extra/fake turns); works even after exiting if level is passed.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "Optional level key when patching after exiting to menu."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Fix note."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Optional cause detail."
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step_id": {
+                  "type": "integer"
+                },
+                "target_time": {
+                  "type": "number"
+                },
+                "new_time": {
+                  "type": "number"
+                },
+                "delta_sec": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "tap",
+                    "pause"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "insert_steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "tap",
+                    "pause"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "time"
+              ]
+            }
+          },
+          "remove_step_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "summary"
+        ]
+      },
+      "tags": [
+        "act"
+      ],
+      "summary": {
+        "zh": "微调、插入或删减局部秘籍拍点。",
+        "en": "Shift, insert, or remove Playbook steps."
+      }
+    },
+    {
+      "name": "dl_exec_control",
+      "description": "Send start/pause/resume/retry/exit_to_menu under Autopilot one-life policy (revive disabled), retry cap, and clear-stop gate.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start",
+              "pause",
+              "resume",
+              "revive",
+              "retry",
+              "exit_to_menu"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "player_confirmed": {
+            "type": "boolean",
+            "description": "True on start when autoStart is off and user ordered launch."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "tags": [
+        "act"
+      ],
+      "summary": {
+        "zh": "一命代玩控制（禁revive，守上限与通关即停）。",
+        "en": "Send one-life run control under guardrails."
+      }
+    }
+  ],
+  "events": [
+    {
+      "type": "dancingline.level.cleared",
+      "description": "Flushed on level clear with % / diamonds / crowns; includes missed-diamond divergence windows if not full-diamond.",
+      "trigger": "flush"
+    },
+    {
+      "type": "dancingline.session.summary",
+      "description": "Flushed on unfinished exit summarizing attempts, revives, best %, crashes, missed diamonds.",
+      "trigger": "flush"
+    },
+    {
+      "type": "dancingline.autopilot.briefing",
+      "description": "Compact 1-line Autopilot enter notice after auto-drafting/loading Playbook.",
+      "trigger": "flush"
+    },
+    {
+      "type": "dancingline.autopilot.crashed",
+      "description": "Flushed on Autopilot crash with reason, drift root-cause, spatial break/unscripted flags, and local step window.",
+      "trigger": "flush"
+    },
+    {
+      "type": "dancingline.autopilot.status",
+      "description": "Reserved Autopilot status channel (kept quiet during runs to minimize tokens).",
+      "trigger": "piggyback"
+    },
+    {
+      "type": "dancingline.lines.request",
+      "description": "Flushed when user clicks AI Generate Cue Lines in WebUI; companion creates multi-line cue pack via dl_set_lines.",
+      "trigger": "flush"
+    }
+  ],
+  "prompts": [
+    {
+      "key": "worlds.dancingline.envPrompt",
+      "title": "跳舞的线 · 环境提示词",
+      "role": "envPrompt",
+      "content": "# 《跳舞的线》伴侣 World 规则\n\n你可以在《跳舞的线》角落立绘中陪玩，或在玩家确认风险开启实验性 `autopilot` 后用精简局部信息修补「通关秘籍」。\n\n{{dancingline.state}}\n\n{{dancingline.history}}\n\n## 核心纪律\n1. **客观事实**：只复述工具与事件实测值；严格区分 `attempts`（重开）与 `revives`（复活）；净皇冠以 `level.complete.crowns`（0~3）为准，通关以 `100%` 结算为准。\n2. **陪玩模式（companion · 稳定主体验）**：失误/重开/复活仅静默记账；仅在 `dancingline.level.cleared` 或 `dancingline.session.summary` 时发言。\n3. **代玩模式（autopilot · 实验性 · 诚实说明机制边界）**：\n   - **技术边界（严禁欺瞒玩家）**：伴侣代玩**严格读取并遵循游戏官方内置引导线**，你**不会**自己探索全新路线，只能在路线偏离或多拍/少拍时微调脚本。以下情况超出能力范围，必须如实向玩家说明：\n     1. **引导线外钻石**（如《田野》部分远离引导线主路的钻石）：循内置引导线**无法拾取**，不要承诺靠调拍就能拿满钻；\n     2. **多结局/隐藏支线**（如《战殇》等分支结尾路线）：内置引导线只含单一主线，**无法触发其他结局**；\n     3. **官方引导线与实景不符/异常关卡**（如实测开局即全体 `coord_break`、引导坐标断裂严重或多次微调仍大偏的关卡，如《沙漠》等）：这是官方引导线数据与实景赛道不匹配所致，连续尝试无效时应诚实向玩家说明并停手交由手操。\n   - **初次进关**：收到 `dancingline.autopilot.briefing` 时，扩展已直接按 `HintTapField` 全量内置引导线生成并下发 `v1` 秘籍——**严禁调用 `dl_read_intel` 扫全表，也无需再调 `dl_write_playbook`**；`autoStart=false` 时只需简短提醒玩家可点开始。\n   - **失误排障（dancingline.autopilot.crashed）**：直接依据事件内附带的 `首偏根因`、`空间断裂(jump_breaks)/脱锁(coord_break)/未登记转向(unscripted_turns)` 与`±4s 局部窗口拍点`判断问题；**不仅调时间早晚（`edits`），发现多拍/少拍果断用 `remove_step_ids` / `insert_steps`** 调 `dl_patch_playbook`，再按需 `dl_exec_control(retry)`。\n   - **退关续修 & 视觉兜底**：退回选关后仍可传 `level` 参数调 `dl_patch_playbook`（或 `dl_read_intel(center_time=...)` 仅查局部）；同一处连撞 `>=2` 次或出现空间跳跃/整体错位时，可用视觉截图看清路况或如实停手请玩家接管。\n4. **通关与漏钻（dancingline.level.cleared）**：通关后默认停手汇报战绩（除非 `allowContinuousAutopilot=true`）。若通关但**漏钻**（`< totalDiamonds`）：\n   - 先看事件标记：若全程无明显偏航且漏钻点距引导线 `>= 3.0u`（`引导线外路线`），**如实告诉玩家该钻石在官方引导线外、循引导线无法获取**，切勿胡乱让玩家反复重跑调拍；\n   - 若确实是靠近引导线但时间轻微跑偏导致的漏钻，再根据漏钻前局部窗口分析修补方案并询问玩家是否重跑。\n5. **AI 生成台词**：收到 `dancingline.lines.request` 时生成多条随机池台词并调用 `dl_set_lines` 写入。\n"
+    }
+  ]
+}

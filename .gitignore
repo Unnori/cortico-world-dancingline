@@ -1,0 +1,7 @@
+node_modules/
+.pnpm-store/
+*.tgz
+*.zip
+native-mod/build/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+#include <winver.h>
+#pragma code_page(65001)
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,5,0,0
+ PRODUCTVERSION 0,5,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x2L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "000004b0"
+        BEGIN
+            VALUE "CompanyName", "云纪"
+            VALUE "FileDescription", "Dancing Line Companion Overlay & Bridge Mod (by 云纪)"
+            VALUE "FileVersion", "0.5.0.0"
+            VALUE "InternalName", "hid.dll"
+            VALUE "LegalCopyright", "Copyright (C) 2026 云纪"
+            VALUE "OriginalFilename", "hid.dll"
+            VALUE "ProductName", "Dancing Line Companion Mod"
+            VALUE "ProductVersion", "0.5.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0, 1200
+    END
+END

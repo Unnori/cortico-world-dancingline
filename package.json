@@ -1,0 +1,85 @@
+{
+  "name": "cortico-world-dancingline",
+  "version": "0.4.0",
+  "type": "module",
+  "description": "《跳舞的线》伴侣 Overlay 与 Steam 一键注入 World（by 云纪）：自动识别 Steam 路径、可逆部署/卸载 hid.dll、中英双语台词与自制预设、通关总结直连桌宠及实验性引导线代打。",
+  "author": "云纪",
+  "keywords": [
+    "cortico-world",
+    "cortico",
+    "dancing-line",
+    "dancingline",
+    "steam",
+    "overlay",
+    "companion"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Unnori/cortico-world-dancingline.git"
+  },
+  "homepage": "https://github.com/Unnori/cortico-world-dancingline#readme",
+  "bugs": {
+    "url": "https://github.com/Unnori/cortico-world-dancingline/issues"
+  },
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./src/index.ts",
+  "cortico": {
+    "kind": "world",
+    "api": 6,
+    "displayName": "跳舞的线",
+    "icon": "assets/icon.png",
+    "describe": "describe.json",
+    "webUiClient": "dist/webui.js",
+    "webUiStyle": "dist/webui.css",
+    "tags": [
+      "game",
+      "external-setup",
+      "companion",
+      "experimental"
+    ],
+    "locales": {
+      "zh": {
+        "displayName": "跳舞的线",
+        "description": "《跳舞的线》游戏伴侣（作者：云纪）：一键可逆注入 Steam 版、中英双语局内立绘气泡与预警台词、实时同步游戏进度，并在通关或退回选关时向桌宠汇报客观战绩（含实验性引导线代打 Beta）。"
+      },
+      "en": {
+        "displayName": "Dancing Line",
+        "description": "Dancing Line companion bridge (by 云纪): one-click reversible Steam mod injection, bilingual (EN/ZH) overlay & cue lines, live telemetry, objective clear/exit recaps, and experimental Guide-Path Autopilot [Beta]."
+      }
+    }
+  },
+  "files": [
+    "assets",
+    "dist",
+    "docs",
+    "mod",
+    "src",
+    "describe.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:webui": "node scripts/build-webui.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.webui.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "cortico": "^0.2.13",
+    "jsdom": "^25.0.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
