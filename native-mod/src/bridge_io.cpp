@@ -233,7 +233,13 @@ uint64_t g_eventSeq = 0;
 HANDLE g_wsThread = nullptr;
 HANDLE g_wsSendEvent = nullptr;
 HANDLE g_wsStopEvent = nullptr;
+HANDLE g_wsLostEvent = nullptr;
 volatile LONG g_wsConnected = 0;
+volatile LONG g_wsEverConnected = 0;
+volatile LONG g_wsGracefulBye = 0;
+volatile LONGLONG g_ioInitMs = 0;
+volatile LONGLONG g_wsLastDisconnectedMs = 0;
+volatile LONGLONG g_wsLastRxMs = 0;
 
 uint64_t GetEpochMs() {
     FILETIME ft;
@@ -706,7 +712,26 @@ void HandleRemoteCommand(const std::string& msg) {
         if (!st.empty()) g_wsOutQueue.push_back(st);
         LeaveCriticalSection(&g_ioCs);
         if (g_wsSendEvent) SetEvent(g_wsSendEvent);
+    } else if (type == "pong") {
+        // Heartbeat response; g_wsLastRxMs is refreshed in WsReaderThreadProc
+    } else if (type == "bye") {
+        InterlockedExchange(&g_wsGracefulBye, 1);
+        if (g_wsLostEvent) SetEvent(g_wsLostEvent);
+        Log("WS Bridge cmd bye received -> peer shutting down");
     }
+}
+
+bool IsPeerProcessDead(DWORD pid) {
+    if (pid == 0) return false;
+    HANDLE hProc = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!hProc) {
+        return GetLastError() == ERROR_INVALID_PARAMETER;
+    }
+    DWORD exitCode = STILL_ACTIVE;
+    BOOL gotCode = GetExitCodeProcess(hProc, &exitCode);
+    bool exited = (WaitForSingleObject(hProc, 0) == WAIT_OBJECT_0) || (gotCode && exitCode != STILL_ACTIVE);
+    CloseHandle(hProc);
+    return exited;
 }
 
 DWORD WINAPI WsReaderThreadProc(LPVOID param) {
@@ -722,16 +747,19 @@ DWORD WINAPI WsReaderThreadProc(LPVOID param) {
         }
         rxAccum.append(buf, bytesRead);
         if (btype == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE) {
+            InterlockedExchange64(&g_wsLastRxMs, static_cast<LONGLONG>(GetTickCount64()));
             HandleRemoteCommand(rxAccum);
             rxAccum.clear();
         } else if (btype == WINHTTP_WEB_SOCKET_UTF8_FRAGMENT_BUFFER_TYPE) {
             if (rxAccum.size() > 524288) rxAccum.clear();
         }
     }
+    if (g_wsLostEvent) SetEvent(g_wsLostEvent);
     return 0;
 }
 
-std::string ReadDiscoveryBridgeFile(int& outPort, std::string& outToken) {
+std::string ReadDiscoveryBridgeFile(int& outPort, std::string& outToken, DWORD& outHostPid) {
+    outHostPid = 0;
     char localApp[MAX_PATH] = {};
     DWORD len = GetEnvironmentVariableA("LOCALAPPDATA", localApp, MAX_PATH);
     if (len == 0 || len >= MAX_PATH) return {};
@@ -750,6 +778,11 @@ std::string ReadDiscoveryBridgeFile(int& outPort, std::string& outToken) {
     if (!portV || portV->type != JsonVal::JNum) return {};
     outPort = static_cast<int>(portV->nval);
     outToken = root.Get("token") ? root.Get("token")->AsStr() : "";
+    if (const JsonVal* pidV = root.Get("pid")) {
+        if (pidV->type == JsonVal::JNum && pidV->nval > 0) {
+            outHostPid = static_cast<DWORD>(pidV->nval);
+        }
+    }
     return p;
 }
 
@@ -757,12 +790,13 @@ DWORD WINAPI WsBridgeThreadProc(LPVOID) {
     while (InterlockedCompareExchange(&g_shuttingDown, 0, 0) == 0) {
         int port = 0;
         std::string token;
-        if (ReadDiscoveryBridgeFile(port, token).empty() || port <= 0) {
-            for (int i = 0; i < 30 && InterlockedCompareExchange(&g_shuttingDown, 0, 0) == 0; ++i) Sleep(100);
+        DWORD hostPid = 0;
+        if (ReadDiscoveryBridgeFile(port, token, hostPid).empty() || port <= 0 || IsPeerProcessDead(hostPid)) {
+            for (int i = 0; i < 20 && InterlockedCompareExchange(&g_shuttingDown, 0, 0) == 0; ++i) Sleep(100);
             continue;
         }
 
-        HINTERNET hSession = WinHttpOpen(L"DancingLineCompanion/0.5", WINHTTP_ACCESS_TYPE_NO_PROXY,
+        HINTERNET hSession = WinHttpOpen(L"DancingLineCompanion/0.5.1", WINHTTP_ACCESS_TYPE_NO_PROXY,
                                          WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!hSession) { Sleep(2000); continue; }
         // Receive timeout 0 = infinite so WinHttpWebSocketReceive stays healthy cleanly on reader thread
@@ -799,11 +833,17 @@ DWORD WINAPI WsBridgeThreadProc(LPVOID) {
             continue;
         }
 
+        InterlockedExchange(&g_wsGracefulBye, 0);
+        InterlockedExchange64(&g_wsLastDisconnectedMs, 0);
+        ULONGLONG connNow = GetTickCount64();
+        InterlockedExchange64(&g_wsLastRxMs, static_cast<LONGLONG>(connNow));
+        InterlockedExchange(&g_wsEverConnected, 1);
+        if (g_wsLostEvent) ResetEvent(g_wsLostEvent);
         InterlockedExchange(&g_wsConnected, 1);
-        Log("WS Bridge connected to 127.0.0.1:%d", port);
+        Log("WS Bridge connected to 127.0.0.1:%d (hostPid=%lu)", port, static_cast<unsigned long>(hostPid));
 
         HANDLE hReader = CreateThread(nullptr, 0, WsReaderThreadProc, hWs, 0, nullptr);
-        std::string hello = u8"{\"type\":\"hello\",\"game\":\"dancing-line\",\"version\":\"0.5.0\",\"author\":\"云纪\",\"language\":\""
+        std::string hello = u8"{\"type\":\"hello\",\"game\":\"dancing-line\",\"version\":\"0.5.1\",\"author\":\"云纪\",\"language\":\""
             + std::string(GetResolvedLanguage()) + "\"}";
         WinHttpWebSocketSend(hWs, WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE,
                              const_cast<char*>(hello.data()), static_cast<DWORD>(hello.size()));
@@ -822,8 +862,23 @@ DWORD WINAPI WsBridgeThreadProc(LPVOID) {
                                  const_cast<char*>(initCatalog.data()), static_cast<DWORD>(initCatalog.size()));
         }
 
+        ULONGLONG lastPingSentMs = connNow;
         while (InterlockedCompareExchange(&g_shuttingDown, 0, 0) == 0) {
             if (hReader && WaitForSingleObject(hReader, 0) == WAIT_OBJECT_0) {
+                break;
+            }
+            if (InterlockedCompareExchange(&g_wsGracefulBye, 0, 0) == 1) {
+                break;
+            }
+            if (hostPid > 0 && IsPeerProcessDead(hostPid)) {
+                Log("WS Bridge host pid=%lu exited -> closing link", static_cast<unsigned long>(hostPid));
+                break;
+            }
+            ULONGLONG nowMs = GetTickCount64();
+            LONGLONG rxMs = InterlockedCompareExchange64(&g_wsLastRxMs, 0, 0);
+            if (rxMs > 0 && nowMs >= static_cast<ULONGLONG>(rxMs) &&
+                (nowMs - static_cast<ULONGLONG>(rxMs)) > 10000ULL) {
+                Log("WS Bridge heartbeat timeout (>10s without pong/frame)");
                 break;
             }
             for (;;) {
@@ -842,13 +897,24 @@ DWORD WINAPI WsBridgeThreadProc(LPVOID) {
                     goto ws_reconnect;
                 }
             }
-            HANDLE waits[2] = { g_wsStopEvent, g_wsSendEvent };
-            DWORD waitRes = WaitForMultipleObjects(2, waits, FALSE, 800);
+            if (nowMs - lastPingSentMs >= 3000ULL) {
+                lastPingSentMs = nowMs;
+                const char pingFrame[] = "{\"type\":\"ping\"}";
+                DWORD err = WinHttpWebSocketSend(hWs, WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE,
+                                                 const_cast<char*>(pingFrame), sizeof(pingFrame) - 1);
+                if (err != NO_ERROR) {
+                    Log("WS Bridge ping send error %lu", err);
+                    goto ws_reconnect;
+                }
+            }
+            HANDLE waits[3] = { g_wsStopEvent, g_wsSendEvent, g_wsLostEvent };
+            DWORD waitRes = WaitForMultipleObjects(3, waits, FALSE, 500);
             if (waitRes == WAIT_OBJECT_0) break;
         }
 
     ws_reconnect:
         InterlockedExchange(&g_wsConnected, 0);
+        InterlockedExchange64(&g_wsLastDisconnectedMs, static_cast<LONGLONG>(GetTickCount64()));
         Log("WS Bridge disconnected");
         WinHttpWebSocketClose(hWs, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
         WinHttpCloseHandle(hWs);
@@ -868,17 +934,19 @@ DWORD WINAPI WsBridgeThreadProc(LPVOID) {
 void InitBridgeIO() {
     InitializeCriticalSection(&g_ioCs);
     g_ioInit = true;
+    InterlockedExchange64(&g_ioInitMs, static_cast<LONGLONG>(GetTickCount64()));
     InitBuiltInFallbackLines();
 
     g_wsSendEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     g_wsStopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    g_wsLostEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 
     std::string eventsPath = GetCompanionDir() + "\\events.jsonl";
     g_eventsFile = _fsopen(eventsPath.c_str(), "w", _SH_DENYNO);
 
     LoadConfigFile();
     LoadLinesFile();
-    Log(u8"[dl_companion] BridgeIO initialized (v0.5.0, author=云纪, lang=%s)", GetResolvedLanguage().c_str());
+    Log(u8"[dl_companion] BridgeIO initialized (v0.5.1, author=云纪, lang=%s)", GetResolvedLanguage().c_str());
 
     g_wsThread = CreateThread(nullptr, 0, WsBridgeThreadProc, nullptr, 0, nullptr);
 }
@@ -886,6 +954,7 @@ void InitBridgeIO() {
 void ShutdownBridgeIO() {
     InterlockedExchange(&g_shuttingDown, 1);
     if (g_wsStopEvent) SetEvent(g_wsStopEvent);
+    if (g_wsLostEvent) SetEvent(g_wsLostEvent);
     if (g_wsThread) {
         WaitForSingleObject(g_wsThread, 1500);
         CloseHandle(g_wsThread);
@@ -893,6 +962,7 @@ void ShutdownBridgeIO() {
     }
     if (g_wsSendEvent) { CloseHandle(g_wsSendEvent); g_wsSendEvent = nullptr; }
     if (g_wsStopEvent) { CloseHandle(g_wsStopEvent); g_wsStopEvent = nullptr; }
+    if (g_wsLostEvent) { CloseHandle(g_wsLostEvent); g_wsLostEvent = nullptr; }
     if (g_ioInit) {
         EnterCriticalSection(&g_ioCs);
         if (g_eventsFile) { fclose(g_eventsFile); g_eventsFile = nullptr; }
@@ -1193,6 +1263,21 @@ void SetLevelCatalogJson(const std::string& catalogJson, bool pushNow) {
 
 bool IsWsBridgeConnected() {
     return InterlockedCompareExchange(&g_wsConnected, 0, 0) == 1;
+}
+
+bool ShouldFallbackAutopilotToCompanion(uint64_t disconnectGraceMs, uint64_t bootGraceMs) {
+    if (!g_ioInit) return false;
+    if (IsWsBridgeConnected()) return false;
+    if (InterlockedCompareExchange(&g_wsGracefulBye, 0, 0) == 1) return true;
+    ULONGLONG now = GetTickCount64();
+    if (InterlockedCompareExchange(&g_wsEverConnected, 0, 0) == 1) {
+        LONGLONG discMs = InterlockedCompareExchange64(&g_wsLastDisconnectedMs, 0, 0);
+        return discMs > 0 && now >= static_cast<ULONGLONG>(discMs) &&
+               (now - static_cast<ULONGLONG>(discMs)) >= disconnectGraceMs;
+    }
+    LONGLONG initMs = InterlockedCompareExchange64(&g_ioInitMs, 0, 0);
+    return initMs > 0 && now >= static_cast<ULONGLONG>(initMs) &&
+           (now - static_cast<ULONGLONG>(initMs)) >= bootGraceMs;
 }
 
 void ClearPlaybookScript(const std::string& levelKey) {

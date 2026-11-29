@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -115,6 +116,7 @@ void EmitKeyEvent(const std::string& type, const std::string& jsonFieldsFragment
 void SetCurrentStateJson(const std::string& stateJson);
 void SetLevelCatalogJson(const std::string& catalogJson, bool pushNow = true);
 bool IsWsBridgeConnected();
+bool ShouldFallbackAutopilotToCompanion(uint64_t disconnectGraceMs = 1500, uint64_t bootGraceMs = 3000);
 
 // Playbook script & Autopilot execution controls
 void ClearPlaybookScript(const std::string& levelKey = "");

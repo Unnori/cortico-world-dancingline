@@ -10,7 +10,7 @@
 **Author:** 云纪  
 **Repository:** <https://github.com/Unnori/cortico-world-dancingline>
 
-A Cortico World extension and bundled Windows x64 overlay Mod (`hid.dll` v0.5.0) for **Dancing Line** (Steam AppID `4395300`), with automatic English / Simplified Chinese localization for both the control panel and the in-game overlay.
+A Cortico World extension and bundled Windows x64 overlay Mod (`hid.dll` v0.5.1) for **Dancing Line** (Steam AppID `4395300`), with automatic English / Simplified Chinese localization for both the control panel and the in-game overlay.
 
 ---
 
@@ -28,7 +28,7 @@ A Cortico World extension and bundled Windows x64 overlay Mod (`hid.dll` v0.5.0)
 
 3. **Companion Mode (Stable) & Experimental Guide-Path Autopilot `[Beta]`**
    - **Companion Mode (`companion`)**: Manual play stays untouched; crashes and retries log silently and report objective recaps only on `dancingline.level.cleared` or unfinished `dancingline.session.summary`. Separates Manual vs. Autopilot history records and holds the celebration portrait on the victory screen.
-   - **Autopilot Mode (`autopilot · [Beta]`)**: Reads the built-in official `HintTapField` Guide Path on level enter to draft a v1 Playbook and patches local timing/step windows on drift. **Honest limitations**: Autopilot strictly follows the built-in official Guide Path and does not invent new routes — off-guide diamonds (e.g., *The Plains*), alternate endings (e.g., *The War*), and maps whose official guide data mismatches geometry (e.g., *The Desert*) are beyond Autopilot.
+   - **Autopilot Mode (`autopilot · [Beta]`)**: Reads the built-in official `HintTapField` Guide Path on level enter to draft a v1 Playbook and patches local timing/step windows on drift. Includes bidirectional WS heartbeat + host PID liveness detection: if Cortico disconnects or exits while waiting or playing, the Mod unlocks controls and automatically falls back to offline **Companion Mode** using synced `dl_companion/lines.json`. **Honest limitations**: Autopilot strictly follows the built-in official Guide Path and does not invent new routes — off-guide diamonds (e.g., *The Plains*), alternate endings (e.g., *The War*), and maps whose official guide data mismatches geometry (e.g., *The Desert*) are beyond Autopilot.
 
 ## Cortico Tags
 

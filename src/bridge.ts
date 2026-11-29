@@ -110,7 +110,7 @@ export class DancingLineBridgeServer {
       }
       this.alive = false;
       ws.ping();
-    }, 15_000);
+    }, 4_000);
     this.pingTimer.unref();
 
     this.handlers.log?.(`bridge listening on 127.0.0.1:${this.port}`);
@@ -160,6 +160,10 @@ export class DancingLineBridgeServer {
       if (!parsed || typeof parsed !== 'object' || typeof parsed.type !== 'string') return;
       if (parsed.type === 'hello') {
         this.handlers.onHello(parsed.version ?? 'unknown', parsed.game ?? 'dancing-line');
+      } else if (parsed.type === 'ping') {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'pong', ...(typeof parsed.ts === 'number' ? { ts: parsed.ts } : {}) }));
+        }
       } else if (parsed.type === 'state') {
         const { type: _t, ...snapshot } = parsed;
         this.handlers.onState(snapshot);
@@ -243,6 +247,9 @@ export class DancingLineBridgeServer {
     this.socket = null;
     if (ws) {
       try {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'bye', reason: 'shutdown' }));
+        }
         ws.close(1000, 'shutdown');
       } catch {
         // ignore

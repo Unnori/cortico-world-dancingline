@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-dancingline",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "description": "《跳舞的线》（Dancing Line）桌面伴侣与游伴扩展包。可一键向 Steam 版可逆注入透明立绘与台词气泡浮层，实现陪玩互动、节点预警、自动统计手操/代打战绩并向桌宠汇报，也支持实验性引导线代打与自定义立绘台词。",
   "author": "云纪",
@@ -16,7 +16,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Unnori/cortico-world-dancingline.git"
+    "url": "git+https://github.com/Unnori/cortico-world-dancingline.git"
   },
   "homepage": "https://github.com/Unnori/cortico-world-dancingline#readme",
   "bugs": {

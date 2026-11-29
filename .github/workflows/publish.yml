@@ -1,0 +1,183 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run verification & packaging only without publishing to npm'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Check tag matches package.json version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build WebUI bundle
+        run: pnpm run build:webui
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Dry-run npm pack
+        run: npm pack --dry-run
+
+  build-mod:
+    name: build-native-mod
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSVC x64 toolchain
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build hid.dll
+        shell: cmd
+        run: native-mod\build.bat
+
+      - name: Package standalone Mod archive
+        shell: pwsh
+        run: |
+          $modMeta = Get-Content -Raw -Encoding UTF8 mod\dl_companion\mod.json | ConvertFrom-Json
+          $modVer = $modMeta.version
+          $stage = Join-Path $env:RUNNER_TEMP "mod-stage"
+          $outDir = Join-Path $env:RUNNER_TEMP "mod-release"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $stage, $outDir
+          New-Item -ItemType Directory -Force -Path "$stage\dl_companion", $outDir | Out-Null
+          Copy-Item -Recurse -Force mod\dl_companion\* "$stage\dl_companion\"
+          Copy-Item -Force native-mod\package\hid.dll "$stage\hid.dll"
+          if (Test-Path native-mod\README.md) { Copy-Item -Force native-mod\README.md "$stage\README.md" }
+          if (Test-Path native-mod\README_zh.md) { Copy-Item -Force native-mod\README_zh.md "$stage\README_zh.md" }
+          if (Test-Path docs\CUSTOM_SPRITES.md) { Copy-Item -Force docs\CUSTOM_SPRITES.md "$stage\dl_companion\SPRITE_GUIDE.md" }
+          Compress-Archive -Path "$stage\*" -DestinationPath "$outDir\dl-companion-mod-v$modVer.zip" -Force
+
+      - name: Upload standalone Mod archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-release-zip
+          path: ${{ runner.temp }}/mod-release/dl-companion-mod-v*.zip
+          retention-days: 7
+
+  publish:
+    name: publish-npm-and-release
+    needs: [verify, build-mod]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # Node 22 bundles npm 10; npm Trusted Publishing (OIDC) requires npm >= 11.5.1.
+      - name: Upgrade npm CLI for OIDC trusted publishing
+        run: npm install -g npm@^11.5.1 && npm --version
+
+      - name: Install dependencies and build WebUI
+        run: pnpm install --frozen-lockfile && pnpm run build:webui
+
+      - name: Pack npm tarball outside workspace
+        run: |
+          mkdir -p "${RUNNER_TEMP}/release"
+          npm pack --pack-destination "${RUNNER_TEMP}/release"
+
+      - name: Publish to npm via OIDC Trusted Publishing
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        run: npm publish --provenance --access public
+
+      - name: Download standalone Mod archive
+        uses: actions/download-artifact@v4
+        with:
+          name: mod-release-zip
+          path: ${{ runner.temp }}/release
+
+      - name: Create or update GitHub Release
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          modVer=$(node -p "require('./mod/dl_companion/mod.json').version")
+          tag="${GITHUB_REF_NAME}"
+          notes="${RUNNER_TEMP}/release-notes.md"
+          node -e '
+            const fs = require("fs");
+            const ver = process.argv[1];
+            const modVer = process.argv[2];
+            const log = fs.readFileSync("CHANGELOG.md", "utf8");
+            const re = new RegExp(`^## ${ver.replace(/\./g, "\\.")}\\s*\\r?\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m");
+            const m = log.match(re);
+            const body = m ? m[1].trim() : `Release v${ver} (Bundled Mod v${modVer})`;
+            const out = [
+              `# cortico-world-dancingline v${ver} (Bundled Companion Mod v${modVer})`,
+              "",
+              "**Author:** 云纪",
+              "",
+              body,
+              "",
+              "## Assets",
+              `- \`dl-companion-mod-v${modVer}.zip\` — Standalone Windows x64 overlay Mod (\`hid.dll\` v${modVer} + \`dl_companion/\`)`,
+              `- \`cortico-world-dancingline-${ver}.tgz\` — Cortico World npm package`,
+            ].join("\n");
+            fs.writeFileSync(process.argv[3], out + "\n", "utf8");
+          ' "$version" "$modVer" "$notes"
+
+          title="v${version} (Companion Mod v${modVer})"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file "$notes"
+            gh release upload "$tag" "${RUNNER_TEMP}/release/"* --clobber
+          else
+            gh release create "$tag" "${RUNNER_TEMP}/release/"* --title "$title" --notes-file "$notes"
+          fi

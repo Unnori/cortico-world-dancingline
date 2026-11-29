@@ -857,7 +857,10 @@ export class DancingLineWorld implements World {
   async start(host: WorldHost): Promise<void> {
     this.host = host;
     await this.ensureDiskLoaded();
-    await this.refreshInstall();
+    const initInstall = await this.refreshInstall();
+    if (initInstall.gameDir && (initInstall.status === 'installed' || initInstall.status === 'outdated')) {
+      await syncGameDiskLines(initInstall.gameDir, this.effectiveLineBank());
+    }
     this.lastConfigSignature = this.captureConfigSignature();
 
     const bridge = new DancingLineBridgeServer(this.ctx.cfg.bridgeFile, {
@@ -872,8 +875,10 @@ export class DancingLineWorld implements World {
         const modLang = this.resolvedModLang();
         this.lastSyncedModLang = modLang;
         const patch = modConfigPatchFrom(this.ctx.cfg, modLang);
+        const activeLines = this.effectiveLineBank();
         bridge.sendConfig(patch);
-        bridge.sendLines(this.effectiveLineBank());
+        bridge.sendLines(activeLines);
+        void syncGameDiskLines(this.lastInstall?.gameDir ?? null, activeLines);
         if (this.activePlaybook) {
           this.pushPlaybookToMod(this.activePlaybook);
         }
@@ -2275,8 +2280,9 @@ export class DancingLineWorld implements World {
             this.lineBank = getPresetLines(presetId, []);
             this.lastHotPreset = presetId;
             await rm(this.linesFile, { force: true }).catch(() => undefined);
-            await syncGameDiskLines(this.lastInstall?.gameDir ?? null, this.lineBank);
-            this.bridge?.sendLines(this.lineBank);
+            const resetLines = this.effectiveLineBank();
+            await syncGameDiskLines(this.lastInstall?.gameDir ?? null, resetLines);
+            this.bridge?.sendLines(resetLines);
             this.broadcastPanelSnapshot();
             return isEn ? `Reset cue lines to ${presetId}.` : `已重置台词库至默认预设 ${presetId}。`;
           },
@@ -2376,6 +2382,9 @@ export class DancingLineWorld implements World {
           this.lastConfigSignature = this.captureConfigSignature();
         }
         const install = await this.refreshInstall();
+        if (install.gameDir && (install.status === 'installed' || install.status === 'outdated')) {
+          await syncGameDiskLines(install.gameDir, this.effectiveLineBank());
+        }
         this.broadcastPanelSnapshot(install);
         return {
           ok: Boolean(install.gameDir),
@@ -2389,6 +2398,9 @@ export class DancingLineWorld implements World {
         this.ctx.persist({ gameDir: dir });
         this.lastConfigSignature = this.captureConfigSignature();
         const install = await this.refreshInstall();
+        if (install.gameDir && (install.status === 'installed' || install.status === 'outdated')) {
+          await syncGameDiskLines(install.gameDir, this.effectiveLineBank());
+        }
         this.broadcastPanelSnapshot(install);
         return {
           ok: install.status !== 'invalid_game_dir',

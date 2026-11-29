@@ -610,7 +610,7 @@ describe('DancingLine WebUI control panel', () => {
     expect(emptyCatalogRoot.textContent).toContain('暂无对应模式的游玩历史记录。');
   });
 
-  it('renders full English localization, author badge (云纪), companion_en preset, and Mod language selector', async () => {
+  it('renders full English localization without author/Mod-language header clutter and selects companion_en preset', async () => {
     const calls: InvokeCall[] = [];
     const base = sampleState();
     const enState = sampleState({
@@ -620,7 +620,7 @@ describe('DancingLine WebUI control panel', () => {
       },
       install: {
         ...base.install,
-        note: 'Companion Mod v0.5.0 is ready.',
+        note: 'Companion Mod v0.5.1 is ready.',
       },
       activePlaybook: base.activePlaybook
         ? {

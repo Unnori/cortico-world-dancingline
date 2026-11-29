@@ -355,6 +355,7 @@ export type ModEventMessage =
 
 export type ModInboundMessage =
   | { type: 'hello'; game: string; version: string; author?: string; language?: 'zh' | 'en' }
+  | { type: 'ping'; ts?: number }
   | ({ type: 'state' } & GameStateSnapshot)
   | { type: 'level.catalog'; levels: LevelCatalogEntry[] }
   | ModEventMessage;
@@ -426,7 +427,9 @@ export type OutboundCommand =
       steps: Array<{ time: number; action: PlaybookAction; note?: string }>;
     }
   | { type: 'exec_control'; action: ExecControlAction; reason?: string }
-  | { type: 'request_state' };
+  | { type: 'request_state' }
+  | { type: 'pong'; ts?: number }
+  | { type: 'bye'; reason?: string };
 
 export interface CrashRecord {
   attempt: number;

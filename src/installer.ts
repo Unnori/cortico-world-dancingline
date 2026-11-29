@@ -18,7 +18,7 @@ const execFileAsync = promisify(execFile);
 
 export const DANCING_LINE_APP_ID = '4395300';
 export const DANCING_LINE_EXE = 'Dancing Line.exe';
-export const BUNDLED_MOD_VERSION = '0.5.0';
+export const BUNDLED_MOD_VERSION = '0.5.1';
 export const BUNDLED_MOD_AUTHOR = '云纪';
 
 const MANIFEST_NAME = '.managed_by_cortico.json';

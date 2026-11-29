@@ -1032,4 +1032,67 @@ describe('DancingLineWorld integration & event policy', () => {
     const clearHistMsg = await histStorage.clear();
     expect(clearHistMsg).toContain('history');
   });
+
+  it('responds to bridge ping with pong, sends bye on stop, and persists customized cue lines to dl_companion/lines.json for offline companion play', async () => {
+    const { dataDir, pkgDir, gameDir, bridgeFile } = setupTempEnv();
+    const { host } = makeHost();
+    const def = createDancingLineDefinition({
+      extensionDir: pkgDir,
+      steamDeps: { readRegSteamPath: async () => null, isGameRunning: async () => false },
+    });
+    const ctx = makeWorldCtx({
+      dataDir,
+      packageDir: pkgDir,
+      cfgOverrides: { gameDir, bridgeFile },
+    });
+    const world = def.create(ctx);
+    await world.start(host);
+
+    const zhUi = world.webUi!('zh');
+    const installed = (await zhUi.invoke!('control', 'install', [])) as { ok: boolean };
+    expect(installed.ok).toBe(true);
+
+    // Customizing lines via dl_set_lines must persist directly to gameDir/dl_companion/lines.json for offline fallback
+    const dlSetLines = world.tools().find((t) => t.name === 'dl_set_lines')!;
+    await dlSetLines.handler(
+      { default_lines: { level_start: ['自定义离线测试发车台词！'] } },
+      { role: 'main', log: host.log, callId: 'set_lines_offline' },
+    );
+    const diskLinesAfterTool = JSON.parse(readFileSync(join(gameDir, 'dl_companion', 'lines.json'), 'utf8')) as {
+      default?: { level_start?: string[] };
+    };
+    expect(diskLinesAfterTool.default?.level_start).toContain('自定义离线测试发车台词！');
+
+    const discovery = JSON.parse(readFileSync(bridgeFile, 'utf8')) as { port: number; token: string };
+    const receivedCmds: Array<Record<string, unknown>> = [];
+    const ws = new WebSocket(`ws://127.0.0.1:${discovery.port}/bridge?token=${discovery.token}`);
+    ws.on('message', (buf) => {
+      receivedCmds.push(JSON.parse(buf.toString()) as Record<string, unknown>);
+    });
+    await new Promise<void>((resolve) => ws.once('open', () => resolve()));
+
+    ws.send(JSON.stringify({ type: 'hello', game: 'dancing-line', version: '0.5.1' }));
+    await waitFor(() => receivedCmds.some((m) => m.type === 'request_state'));
+
+    receivedCmds.length = 0;
+    ws.send(JSON.stringify({ type: 'ping', ts: 424242 }));
+    await waitFor(() => receivedCmds.some((m) => m.type === 'pong'));
+    expect(receivedCmds.find((m) => m.type === 'pong')?.ts).toBe(424242);
+
+    // Stopping world sends explicit 'bye' frame before closing so the Mod falls back immediately
+    await world.stop();
+    await waitFor(() => receivedCmds.some((m) => m.type === 'bye'));
+    expect(receivedCmds.find((m) => m.type === 'bye')?.reason).toBe('shutdown');
+    ws.close();
+
+    // Restarting World re-syncs saved cue lines back into dl_companion/lines.json on start
+    writeFileSync(join(gameDir, 'dl_companion', 'lines.json'), '{"default":{"level_start":["stale"]},"levels":{}}\n');
+    const world2 = def.create(ctx);
+    await world2.start(host);
+    cleanups.push(() => world2.stop());
+    const diskLinesResynced = JSON.parse(readFileSync(join(gameDir, 'dl_companion', 'lines.json'), 'utf8')) as {
+      default?: { level_start?: string[] };
+    };
+    expect(diskLinesResynced.default?.level_start).toContain('自定义离线测试发车台词！');
+  });
 });

@@ -3,5 +3,6 @@ node_modules/
 *.tgz
 *.zip
 native-mod/build/
+native-mod/package/
 .DS_Store
 Thumbs.db

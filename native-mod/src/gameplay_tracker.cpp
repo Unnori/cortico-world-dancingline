@@ -454,6 +454,7 @@ bool ShouldBlockManualTurnInput(Il2CppObject* lvlObj) {
 bool ShouldBlockPreStart(Il2CppObject* lvlObj) {
     if (g_autopilotAllowStartOnce || g_autopilotInjectingInput) return false;
     if (g_effectivePlayMode != "autopilot") return false;
+    if (!IsWsBridgeConnected()) return false;
     if (g_phase == RunPhase::Playing) return false;
     Il2CppObject* target = IsUnityObjectAlive(lvlObj) ? lvlObj : g_activeLevel;
     if (!IsUnityObjectAlive(target) || target != g_activeLevel) return false;
@@ -2537,6 +2538,8 @@ void HandleHotkeys() {
         const CompanionConfig& cfg = GetConfig();
         if (!CanChangeModeNow()) {
             ShowSpeechBubble(Loc(u8"局内已锁定游玩模式，请先退出到选关后再切换！", "Play mode is locked during an active run—exit to menu first!"), 2.8f);
+        } else if (g_effectivePlayMode != "autopilot" && !IsWsBridgeConnected()) {
+            ShowSpeechBubble(Loc(u8"桌宠未连线，暂无法启用伴侣代玩，将保持离线陪玩模式～", "Coopanion is offline—Autopilot requires a live connection; staying in Companion mode."), 3.0f);
         } else if (!cfg.autopilotRiskAccepted) {
             ShowSpeechBubble(Loc(u8"请先在 Coopanion 面板确认【代玩存档污染与作弊风险】后再开启！", "Please accept the Autopilot save & fairness disclosure in Coopanion WebUI first!"), 3.2f);
         } else {
@@ -2634,7 +2637,7 @@ void InitGameplayTracker() {
     InitCompanionUI();
     g_trackerReady = true;
 
-    EmitKeyEvent("companion.ready", "\"version\":\"0.5.0\",\"stage\":\"phase5\"");
+    EmitKeyEvent("companion.ready", "\"version\":\"0.5.1\",\"stage\":\"phase5\"");
     Log("gameplay_tracker: Phase 5 ready (Guide Extractor + OnUpdate Sync + Speed Clock + One-Life Drift Backtrace)");
 }
 
@@ -2684,29 +2687,55 @@ void TickGameplayTracker() {
         QueueSpeech(Loc(u8"代玩锁定中！中途仅可按 ESC 或点暂停退出，手动转向已禁用～", "Autopilot locked! Press ESC or Pause to exit; manual turns disabled."), 2.8f, "local", "focus");
     }
 
-    // Sync requested play mode only when not locked inside an active run
+    // Automatic offline safety fallback + mode sync:
+    // If Coopanion disconnects or exits while in Autopilot (including while waiting for a Playbook!),
+    // immediately fall back to Companion mode so controls unlock and local lines keep running.
     {
         const CompanionConfig& curCfg = GetConfig();
-        std::string desiredMode = (curCfg.playMode == "autopilot" && curCfg.autopilotRiskAccepted)
-            ? "autopilot" : "companion";
-        if (CanChangeModeNow()) {
-            g_modeLockedInRun = false;
-            if (desiredMode != g_effectivePlayMode) {
-                g_effectivePlayMode = desiredMode;
-                Log("gameplay_tracker: switched play mode -> %s", g_effectivePlayMode.c_str());
-                QueueSpeech(
-                    g_effectivePlayMode == "autopilot"
-                        ? Loc(u8"已切到【伴侣自己玩】！开跑后将锁定操作且正常写存档~",
-                              "Switched to Companion Autopilot! Controls lock during run and saves count.")
-                        : Loc(u8"已切回【角落陪玩】模式～",
-                              "Switched back to Companion Watch mode."),
-                    3.0f,
-                    "local",
-                    g_effectivePlayMode == "autopilot" ? "focus" : "normal");
+        bool offlineFallback = ShouldFallbackAutopilotToCompanion(1500, 3000);
+        if (offlineFallback) {
+            if (g_effectivePlayMode == "autopilot" || curCfg.playMode == "autopilot") {
+                bool wasAutopilot = (g_effectivePlayMode == "autopilot");
+                g_effectivePlayMode = "companion";
+                g_modeLockedInRun = false;
+                SetPreStartInputLock(false);
+                g_autoStartArmedForRetry = false;
+                g_autoStartArmedForRevive = false;
+                g_pendingRetryInPostCrash = false;
+                g_autopilotAllowStartOnce = false;
+                UpdateAndSavePlayModeConfig("companion", curCfg.autopilotRiskAccepted);
+                Log("gameplay_tracker: Coopanion offline -> fallback autopilot -> companion (phase=%d, active=%d)",
+                    static_cast<int>(g_phase), g_activeLevel ? 1 : 0);
+                if (wasAutopilot) {
+                    QueueSpeech(
+                        Loc(u8"桌宠连接已断开，已自动切回离线陪玩模式，本地台词继续陪你玩~",
+                            "Coopanion disconnected—fell back to offline Companion mode with local cue lines~"),
+                        3.6f, "local", "normal");
+                }
                 PublishStateSnapshotNow(IsUnityObjectAlive(g_activeLevel), g_prevPercent, g_prevLvlTime, g_prevDiamonds, g_prevCrowns);
             }
         } else {
-            g_modeLockedInRun = true;
+            std::string desiredMode = (curCfg.playMode == "autopilot" && curCfg.autopilotRiskAccepted)
+                ? "autopilot" : "companion";
+            if (CanChangeModeNow()) {
+                g_modeLockedInRun = false;
+                if (desiredMode != g_effectivePlayMode) {
+                    g_effectivePlayMode = desiredMode;
+                    Log("gameplay_tracker: switched play mode -> %s", g_effectivePlayMode.c_str());
+                    QueueSpeech(
+                        g_effectivePlayMode == "autopilot"
+                            ? Loc(u8"已切到【伴侣自己玩】！开跑后将锁定操作且正常写存档~",
+                                  "Switched to Companion Autopilot! Controls lock during run and saves count.")
+                            : Loc(u8"已切回【角落陪玩】模式～",
+                                  "Switched back to Companion Watch mode."),
+                        3.0f,
+                        "local",
+                        g_effectivePlayMode == "autopilot" ? "focus" : "normal");
+                    PublishStateSnapshotNow(IsUnityObjectAlive(g_activeLevel), g_prevPercent, g_prevLvlTime, g_prevDiamonds, g_prevCrowns);
+                }
+            } else {
+                g_modeLockedInRun = true;
+            }
         }
     }
 
@@ -3096,8 +3125,9 @@ void TickGameplayTracker() {
             g_pendingRetryInPostCrash = false;
         }
 
-        // Pre-start manual-start lock (only in autopilot while Ready/CanStart==1 and script not ready yet; NEVER blocks skin selection!)
+        // Pre-start manual-start lock (only in autopilot while connected, Ready/CanStart==1, and script not ready yet)
         bool shouldPreStartLock = (g_effectivePlayMode == "autopilot" &&
+            IsWsBridgeConnected() &&
             g_phase == RunPhase::ReadyToStart && !isPlaying && canStart && !g_scriptReadyForLvl);
         SetPreStartInputLock(shouldPreStartLock, Loc(u8"秘籍编写中，先锁住发车键~", "Writing script, start input locked."));
         LONG preBlockPulses = InterlockedExchange(&g_blockedPreStartPulses, 0);
