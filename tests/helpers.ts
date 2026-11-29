@@ -4,6 +4,8 @@ import { dancingLineDefaults, type DancingLineConfig } from '../src/config.ts';
 
 export interface RecordedEvent {
   type: string;
+  ts?: string;
+  senderKey?: string;
   text: string;
   trigger?: string;
   meta?: Record<string, unknown>;
@@ -18,11 +20,13 @@ export function makeHost(opts: {
 
   const host = {
     pushEvent: async (
-      event: { type: string; text: string; meta?: Record<string, unknown> },
+      event: { type: string; ts?: string; senderKey?: string; text: string; meta?: Record<string, unknown> },
       pushOpts?: { trigger?: string },
     ) => {
       events.push({
         type: event.type,
+        ts: event.ts,
+        senderKey: event.senderKey,
         text: event.text,
         trigger: pushOpts?.trigger,
         meta: event.meta,

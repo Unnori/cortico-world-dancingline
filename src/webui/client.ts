@@ -152,8 +152,8 @@ const controlPanel = {
     const modLangSelect = ui.select({
       options: [
         { value: 'auto', label: isEn ? 'Mod: Auto' : 'Mod语言: 自动' },
-        { value: 'zh', label: isEn ? 'Mod: 中文' : 'Mod语言: 中文' },
-        { value: 'en', label: isEn ? 'Mod: English' : 'Mod语言: English' },
+        { value: 'zh', label: isEn ? 'Mod: Chinese' : 'Mod语言: 中文' },
+        { value: 'en', label: isEn ? 'Mod: English' : 'Mod语言: 英文' },
       ],
       value: 'auto',
     });
@@ -212,7 +212,6 @@ const controlPanel = {
     // -----------------------------------------------------------------------
     const installSheet = ui.sheet({
       title: isEn ? 'Steam Detection & Reversible Mod Injection' : '第 1 步：Steam Mod 注入与启动',
-      en: 'Steam AppID 4395300',
       desc: isEn
         ? '1) Inject mod below -> 2) Launch Steam Dancing Line -> 3) Pick Manual or Autopilot mode.'
         : '新手 3 步上手：① 点下方「一键注入 Mod」 → ② 打开 Steam《跳舞的线》→ ③ 下方自由切换手操/伴侣代玩。',
@@ -321,7 +320,6 @@ const controlPanel = {
     // 双卡片大号游玩模式切换器
     const modeSheet = ui.sheet({
       title: isEn ? 'Step 2: Play Mode Switcher' : '第 2 步：游玩模式切换（点卡片即切）',
-      en: 'Manual ⇄ Autopilot',
       desc: isEn
         ? 'Switch freely anytime except while actively running on a track.'
         : '随时点击下方任意一张卡片切换；仅在曲目正在奔跑途中锁定，退回选关或跑完本局即可切回。',
@@ -493,7 +491,6 @@ const controlPanel = {
     // 快捷互动气泡
     const bubbleSheet = ui.sheet({
       title: isEn ? 'In-Game Bubble & Expression' : '快捷互动气泡',
-      en: 'Overlay Say',
     });
     const sayInput = ui.input({
       placeholder: isEn ? 'Type a short bubble message...' : '输入想让游戏内伴侣立刻说的话...',
@@ -521,7 +518,6 @@ const controlPanel = {
     // -----------------------------------------------------------------------
     const playbookSheet = ui.sheet({
       title: isEn ? 'Playbook & Mistake Trail Viewer [Beta]' : '通关秘籍本 [Beta · 实验性]（时间轴与试错留痕）',
-      en: 'Playbook Reader',
       desc: isEn
         ? 'Strictly auto-drafted from official built-in HintTapField Guide Path (no autonomous exploration); patches track crossed-out mistakes (✗) and spatial breaks. Off-guide diamonds, alternate endings, and broken official guides cannot be fixed by patching.'
         : '首次进关自动严格读取官方内置引导线生成 v1（不自主探新路）；失败或漏钻后可局部加删/微调拍点，旧版保留红叉留痕（✗）并标出修正处（✏️）。引导线外钻石（如《田野》）、多结局支线（如《战殇》）及官方引导异常关（如《沙漠》等）除外。',
@@ -559,7 +555,6 @@ const controlPanel = {
     // -----------------------------------------------------------------------
     const linesSheet = ui.sheet({
       title: isEn ? 'Cue Lines, Custom Presets & Pet AI Generator' : '台词库、自制预设管理与伴侣 AI 生成',
-      en: 'lines.json',
       desc: isEn
         ? 'Random non-repeating draw per category. System presets stay protected; click Ask Pet AI to push a generation request directly to your pet.'
         : '所有台词按行随机抽取（自动避开连续重复）；点击 AI 生成会主动向桌宠发请求由它写好并直接写入；自制预设支持随时新建/改名/删除。',
@@ -749,7 +744,6 @@ const controlPanel = {
     // -----------------------------------------------------------------------
     const historySheet = ui.sheet({
       title: isEn ? 'Level History, Song Catalog & Events' : '关卡战绩（手操 / 代打分开记录）、全歌单与事件',
-      en: 'Session & Catalog',
     });
     const histFilterBar = ui.h('div', 'dl-subtabs');
     const histFilterMeta: Array<{ id: 'all' | 'companion' | 'autopilot'; zh: string; en: string }> = [

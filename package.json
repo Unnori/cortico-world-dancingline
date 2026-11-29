@@ -2,7 +2,7 @@
   "name": "cortico-world-dancingline",
   "version": "0.4.0",
   "type": "module",
-  "description": "《跳舞的线》伴侣 Overlay 与 Steam 一键注入 World（by 云纪）：自动识别 Steam 路径、可逆部署/卸载 hid.dll、中英双语台词与自制预设、通关总结直连桌宠及实验性引导线代打。",
+  "description": "Dancing Line companion overlay & Steam Mod injector World for Cortico (switchable EN/ZH UI & Mod, by 云纪)",
   "author": "云纪",
   "keywords": [
     "cortico-world",
@@ -62,6 +62,7 @@
     "src",
     "describe.json",
     "README.md",
+    "README_zh.md",
     "CHANGELOG.md",
     "LICENSE"
   ],

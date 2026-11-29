@@ -414,6 +414,8 @@ describe('DancingLine WebUI control panel', () => {
     expect(root.textContent).toContain('《沙漠》');
     expect(root.textContent).toContain('不会自主探索新路线');
     expect(root.textContent).toContain('伴侣自己玩（Autopilot）');
+    expect(root.textContent).toContain('Mod语言: 英文');
+    expect(root.textContent).not.toContain('Manual ⇄ Autopilot');
     expect(root.textContent).toContain('Beta · 实验性');
     expect(root.textContent).toContain('通关秘籍本');
     expect(root.textContent).toContain('21.36s');
@@ -605,6 +607,8 @@ describe('DancingLine WebUI control panel', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(root.textContent).toContain('Author: 云纪');
+    expect(root.textContent).toContain('Mod: Chinese');
+    expect(root.textContent).toContain('Mod: English');
     expect(root.textContent).toContain('Retries 0/5');
     expect(root.textContent).toContain('Energetic Companion (Default EN)');
     expect(root.textContent).toContain('(Cleared)');

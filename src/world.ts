@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Language } from 'cortico/core/language.ts';
@@ -12,6 +12,7 @@ import type {
   WorldStreamSocket,
   WorldWebUiDecl,
 } from 'cortico/core/types.ts';
+import { nowIso } from 'cortico/core/util.ts';
 import { describeTools, type WorldContext } from 'cortico/world.ts';
 import { DancingLineBridgeServer } from './bridge.ts';
 import { getDancingLineConfigGroup, modConfigPatchFrom, type DancingLineConfig } from './config.ts';
@@ -378,7 +379,7 @@ function resolveDriftDiagnosis(drift?: DriftAnalysisReport, playbook?: PlaybookR
   }
   if (drift.unscripted_turns && drift.unscripted_turns.length > 0) {
     anomalyParts.push(
-      `未在秘籍内转向(${drift.unscripted_count ?? drift.unscripted_turns.length}次):${drift.unscripted_turns.map((t) => `${t.toFixed(2)}s`).join(',')}（疑似自动拐弯/传送/多出拍）`,
+      `未在秘籍内转向(${drift.unscripted_count ?? drift.unscripted_turns.length}次):${drift.unscripted_turns.map((t) => `${t.toFixed(2)}s`).join(',')}`,
     );
   }
   const spatialAnomalyNote = anomalyParts.length > 0 ? `；⚠️ ${anomalyParts.join('；')}` : '';
@@ -640,19 +641,19 @@ export class DancingLineWorld implements World {
         `(${steps.length}拍/${intel.durationSec.toFixed(1)}s${breakBadge}·${intel.totalDiamonds}钻·存档:${cpSummary}·错${record.mistakes.length}` +
         `${record.clearedWithRevision ? `·曾通v${record.clearedWithRevision}` : ''})。` +
         (autoStart
-          ? 'autoStart=开，选皮后自动开跑，无需读谱/写谱。'
-          : '已解锁待玩家发车（勿刷dl_read_intel/重调dl_write_playbook）。');
+          ? '状态=autoStart开启（选皮后自动启动）。'
+          : '状态=autoStart关闭（已解锁等待启动）。');
     } else {
       briefingText =
-        `[Autopilot进关]《${intel.levelTitle}》(${intel.level}) 暂无可用引导拍点，请用 dl_read_intel(center_time=1) 检查后写谱。`;
+        `[Autopilot进关]《${intel.levelTitle}》(${intel.level}) 暂无可用引导拍点。`;
     }
 
     void this.host?.pushEvent(
       {
         type: 'dancingline.autopilot.briefing',
-        ts: new Date().toISOString(),
+        ts: nowIso(this.ctx.timezone),
         source: this.id,
-        senderKey: `dancingline:${intel.level}`,
+        senderKey: `dancingline.${intel.level}`,
         text: briefingText,
         meta: {
           playMode: 'autopilot',
@@ -1260,16 +1261,14 @@ export class DancingLineWorld implements World {
               : `核查${evt.time.toFixed(2)}s附近拍点`;
 
           const guideMismatchNotice = allOpeningMismatch
-            ? '（开局全程未匹配内置引导线且持续coord_break，疑似官方引导线与实景赛道不匹配；若微调仍无效请如实告知玩家原因并停手交由手操）'
+            ? `（matched_turns=0 且连续 coord_break=${evt.drift?.fallback_count ?? 0}次，内置引导线与实景轨迹未发生匹配）`
             : '';
 
-          const nextGuide = overLimit
-            ? ` [已达连败上限${maxRetries}次，停手向玩家汇报并等指示]`
+          const statusTag = overLimit
+            ? ` [连败上限已触发：${this.consecutiveAutoRetries}/${maxRetries}，自动重跑停用]`
             : needExtraHelp
-              ? ` 连败${this.consecutiveAutoRetries}/${maxRetries}${this.repeatedCrashSpotCount >= 2 ? `(同点连撞${this.repeatedCrashSpotCount}次)` : ''}：疑有坐标断裂/官方引导偏离/多出或漏拍${guideMismatchNotice}，请说明根因后调dl_patch_playbook(${patchFocusText}，可加删拍)${this.ctx.cfg.autopilotAutoStart ? '并retry；若仍不稳用视觉看图或停手交由玩家。' : '；或用视觉看图后如实汇报并等指示。'}`
-              : this.ctx.cfg.autopilotAutoStart
-                ? ` 连败${this.consecutiveAutoRetries}/${maxRetries}：请说明失误与首偏根因，调dl_patch_playbook(${patchFocusText})并dl_exec_control(retry)。`
-                : ` 连败${this.consecutiveAutoRetries}/${maxRetries}：请说明失误与首偏根因并调dl_patch_playbook(${patchFocusText})，待玩家重试或指示。`;
+              ? ` [连败 ${this.consecutiveAutoRetries}/${maxRetries}${this.repeatedCrashSpotCount >= 2 ? ` · 同点连撞${this.repeatedCrashSpotCount}次` : ''} · 存在空间异常/未脚本转向]${guideMismatchNotice}`
+              : ` [连败 ${this.consecutiveAutoRetries}/${maxRetries} · autoStart=${this.ctx.cfg.autopilotAutoStart ? '开' : '关'} · 核查 ${patchFocusText}]`;
 
           const title = evt.level_title || s.levelTitle || evt.level;
           const totalD = s.totalDiamonds || evt.total_diamonds || 0;
@@ -1286,13 +1285,13 @@ export class DancingLineWorld implements World {
           void this.host?.pushEvent(
             {
               type: 'dancingline.autopilot.crashed',
-              ts: new Date().toISOString(),
+              ts: nowIso(this.ctx.timezone),
               source: this.id,
-              senderKey: `dancingline:${evt.level}`,
+              senderKey: `dancingline.${evt.level}`,
               text:
                 `[Autopilot失败]《${title}》一命第${s.attempts}次 @ ${evt.percent}% (${evt.time.toFixed(1)}s) | ${reasonLabel}` +
                 ` | 钻${dStr} 冠${cStr}${missNote}${failedStepNote}${diag.driftNote}${diag.spatialAnomalyNote}` +
-                `${localWinText ? ` | ${localWinText}` : ''}。${nextGuide}`,
+                `${localWinText ? ` | ${localWinText}` : ''}。${statusTag}`,
               meta: {
                 level: evt.level,
                 levelTitle: title,
@@ -1419,7 +1418,7 @@ export class DancingLineWorld implements World {
         if (runMode === 'autopilot' && missedAny) {
           if (allMissesOffGuide) {
             missWindowNote =
-              ` | 【引导线范围限制】本局全程已贴合内置引导线（无明显偏移），漏钻点均在官方引导线主路之外（距引导线 >= 3.0u，如《田野》离线钻石）——单纯按引导线代打或调拍无法拾取，请如实向玩家说明（同理《战殇》等多结局支线亦无法触发）。`;
+              ` | 【引导线范围限制】本局无明显偏移且全部漏钻点距官方引导线 >= 3.0u（如《田野》离线钻石），循内置引导线无法顺路拾取（同理多结局分支如《战殇》亦不在引导线内）。`;
           } else if (curSteps.length > 0) {
             const winTargets = onGuideMisses.length > 0 ? onGuideMisses : mergedMisses;
             const missTimes = winTargets
@@ -1431,12 +1430,10 @@ export class DancingLineWorld implements World {
               missWindowNote = ` | 漏钻前局部拍点(${wins.join(' ; ')})`;
             }
             if (offGuideMisses.length > 0) {
-              missWindowNote += `；注意 ${offGuideMisses.map((m) => `#${m.idx + 1}(距${m.minDist!.toFixed(1)}u)`).join('、')} 远离引导线(>=3.0u)，可能位于官方引导线外路线无法顺路收集`;
+              missWindowNote += `；${offGuideMisses.map((m) => `#${m.idx + 1}(距引导线${m.minDist!.toFixed(1)}u)`).join('、')} >= 3.0u（引导线外）`;
             }
             if (onGuideMisses.length > 0 || driftedDuringRun) {
-              missWindowNote += `；如要补全贴线钻石，请判断从哪一拍开始偏离并用 dl_patch_playbook 修正（退关后传 level="${evt.level}" 也可直接改谱），再询问玩家是否重跑`;
-            } else {
-              missWindowNote += '；请先核实漏钻点是否位于引导线外路线，并如实告知玩家';
+              missWindowNote += `；贴线区存在漏钻/偏航（支持 level="${evt.level}" 局部修谱）`;
             }
           }
         }
@@ -1453,13 +1450,12 @@ export class DancingLineWorld implements World {
         const allowContinuous = Boolean(this.ctx.cfg.allowContinuousAutopilot);
         const modeDesc =
           runMode === 'autopilot'
-            ? ` | 模式=Autopilot(${allowContinuous ? '允许连续推关' : '【通关即停手约束】请汇报并停手'})`
+            ? ` | 模式=Autopilot(${allowContinuous ? '允许连续推关' : '通关即停手保护'})`
             : ' | 模式=陪玩手操';
 
         const eventText =
           `${runMode === 'autopilot' ? '[Autopilot通关]' : '[通关]'}《${title}》(${perfectNote})：` +
-          `${evt.percent}% · ${evt.time.toFixed(1)}s · 钻${diamondStr} · 净皇冠${crowns}/3 · 尝试${attempts}次${reviveSummary}${crashSummary}${missSummary}${clearDiag.driftNote}${clearDiag.spatialAnomalyNote}${missWindowNote}${modeDesc}。` +
-          `${runMode === 'autopilot' ? '请以自己跑完这关的口吻实话汇报并提示已写入存档。' : '请按以上客观战绩用你的口吻夸奖点评玩家。'}`;
+          `${evt.percent}% · ${evt.time.toFixed(1)}s · 钻${diamondStr} · 净皇冠${crowns}/3 · 尝试${attempts}次${reviveSummary}${crashSummary}${missSummary}${clearDiag.driftNote}${clearDiag.spatialAnomalyNote}${missWindowNote}${modeDesc}。`;
 
         this.recordRecent(
           'level.complete',
@@ -1468,9 +1464,9 @@ export class DancingLineWorld implements World {
         void this.host?.pushEvent(
           {
             type: 'dancingline.level.cleared',
-            ts: new Date().toISOString(),
+            ts: nowIso(this.ctx.timezone),
             source: this.id,
-            senderKey: `dancingline:${evt.level}`,
+            senderKey: `dancingline.${evt.level}`,
             text: eventText,
             meta: {
               level: evt.level,
@@ -1545,8 +1541,7 @@ export class DancingLineWorld implements World {
     const summaryText =
       `${runMode === 'autopilot' ? '[Autopilot退出未通]' : '[结算未通]'}《${s.levelTitle}》(${exitReason})：` +
       `尝试${s.attempts}次(中途重开 ${restarts} 次)、复活${s.revives}次、最高${s.bestPercent}% (${s.bestTime.toFixed(1)}s)、` +
-      `最高${diamondStr}钻、皇冠${s.crownsMax}/3、失误${s.crashes.length}次(${crashPoints})、${missPoints}。` +
-      `${runMode === 'autopilot' ? '请客观说明退关战绩与偏航情况。' : '请结合以上客观事实点评鼓励玩家。'}`;
+      `最高${diamondStr}钻、皇冠${s.crownsMax}/3、失误${s.crashes.length}次(${crashPoints})、${missPoints}。`;
 
     this.recordRecent(
       'session.summary',
@@ -1556,9 +1551,9 @@ export class DancingLineWorld implements World {
     void this.host?.pushEvent(
       {
         type: 'dancingline.session.summary',
-        ts: new Date().toISOString(),
+        ts: nowIso(this.ctx.timezone),
         source: this.id,
-        senderKey: `dancingline:${s.level}`,
+        senderKey: `dancingline.${s.level}`,
         text: summaryText,
         meta: {
           level: s.level,
@@ -2259,6 +2254,91 @@ export class DancingLineWorld implements World {
           ],
         },
       ],
+      storage: [
+        {
+          key: 'dancingline-lines',
+          label: isEn ? 'Cue Lines & Custom Presets' : '台词库与自制预设',
+          kind: 'disk',
+          location: this.linesFile,
+          note: isEn
+            ? 'Resets custom lines and custom presets back to the active built-in preset.'
+            : '清除后将重置台词覆写并删除所有自制预设，回退至内置默认预设。',
+          stat: () =>
+            isEn
+              ? `${this.customPresets.length} custom preset(s), customized=${this.linesCustomized}`
+              : `${this.customPresets.length} 个自制预设，自定义覆盖=${this.linesCustomized ? '是' : '否'}`,
+          clear: async () => {
+            const presetId: LinePresetId = this.resolvedModLang() === 'en' ? 'companion_en' : 'companion_neutral';
+            this.customPresets = [];
+            this.linesCustomized = false;
+            this.ctx.persist({ linePreset: presetId });
+            this.lineBank = getPresetLines(presetId, []);
+            this.lastHotPreset = presetId;
+            await rm(this.linesFile, { force: true }).catch(() => undefined);
+            await syncGameDiskLines(this.lastInstall?.gameDir ?? null, this.lineBank);
+            this.bridge?.sendLines(this.lineBank);
+            this.broadcastPanelSnapshot();
+            return isEn ? `Reset cue lines to ${presetId}.` : `已重置台词库至默认预设 ${presetId}。`;
+          },
+        },
+        {
+          key: 'dancingline-history',
+          label: isEn ? 'Level History Stats' : '关卡游玩战绩统计',
+          kind: 'disk',
+          location: this.historyFile,
+          danger: true,
+          note: isEn
+            ? 'Clears stored Manual & Autopilot level stats.'
+            : '清除本地缓存的手动与代打关卡战绩统计。',
+          stat: () =>
+            isEn ? `${this.history.size} record(s)` : `${this.history.size} 条关卡记录`,
+          clear: async () => {
+            const n = this.history.size;
+            this.history.clear();
+            await rm(this.historyFile, { force: true }).catch(() => undefined);
+            this.broadcastPanelSnapshot();
+            return isEn ? `Cleared ${n} level history record(s).` : `已清空 ${n} 条关卡战绩记录。`;
+          },
+        },
+        {
+          key: 'dancingline-catalog',
+          label: isEn ? 'Synced Song Catalog Cache' : '全歌单进度缓存',
+          kind: 'disk',
+          location: this.catalogFile,
+          note: isEn
+            ? 'Clears cached song unlock/progress catalog (re-syncs on next game launch).'
+            : '清除本地歌单缓存（下次启动游戏时自动重新同步）。',
+          stat: () =>
+            isEn ? `${this.catalog.length} level(s)` : `${this.catalog.length} 首曲目缓存`,
+          clear: async () => {
+            const n = this.catalog.length;
+            this.catalog = [];
+            await rm(this.catalogFile, { force: true }).catch(() => undefined);
+            this.broadcastPanelSnapshot();
+            return isEn ? `Cleared ${n} catalog entries.` : `已清空 ${n} 条歌单缓存。`;
+          },
+        },
+        {
+          key: 'dancingline-playbooks',
+          label: isEn ? 'Autopilot Playbooks' : '伴侣代玩通关秘籍本',
+          kind: 'disk',
+          location: this.playbooks.directory,
+          danger: true,
+          note: isEn
+            ? 'Deletes all saved Autopilot Playbook JSON/Markdown timelines and mistake trails.'
+            : '清除所有关卡的伴侣代玩秘籍（JSON/Markdown）与错题修补留痕。',
+          stat: () =>
+            isEn
+              ? `${this.playbooks.listSummaries().length} playbook(s)`
+              : `${this.playbooks.listSummaries().length} 份关卡秘籍`,
+          clear: async () => {
+            const n = await this.playbooks.clearAll();
+            this.activePlaybook = null;
+            this.broadcastPanelSnapshot();
+            return isEn ? `Deleted ${n} playbook(s).` : `已清空 ${n} 份通关秘籍。`;
+          },
+        },
+      ],
       invoke: (panel, method, args) => this.handlePanelInvoke(panel, method, args),
       stream: (panel, socket) => this.handlePanelStream(panel, socket),
     };
@@ -2585,25 +2665,25 @@ export class DancingLineWorld implements World {
           };
         }
 
-        // Standard pushEvent path: wake the active companion pet in main chat to author & call dl_set_lines
+        // Standard pushEvent path: wake the active bot in main chat to author & call dl_set_lines
         const pushText = isEn
           ? (`[Cue Lines Request] Player clicked "Ask Pet AI to Generate Lines" in WebUI. ` +
-            `Style: ${stylePrompt || 'Match your own personality, upbeat and rhythmic'}.` +
-            (saveAsName ? ` Also save as custom preset "${saveAsName}" (pass custom_preset_name="${saveAsName}" to dl_set_lines).` : '') +
-            `\nWrite 3-5 varied English lines per category for both default and autopilot (supporting {percent}/{time}/{diamonds}/{crowns}/{level_title}), call dl_set_lines directly, and confirm to the player.\n` +
+            `Style: ${stylePrompt || 'Match your own persona'}.` +
+            (saveAsName ? ` Save as custom preset "${saveAsName}" (custom_preset_name="${saveAsName}").` : '') +
+            `\nVariables available: {percent}/{time}/{diamonds}/{crowns}/{level_title}.\n` +
             brief)
-          : (`[台词定制请求] 玩家刚刚在 Web 控制台点击了「AI 生成整套台词」。` +
-            `风格要求：${stylePrompt || '符合你当前角色性格、自然活泼且富有音乐节奏感'}。` +
-            (saveAsName ? `生成后请顺便另存为自制预设「${saveAsName}」（在 dl_set_lines 传入 custom_preset_name="${saveAsName}"）。` : '') +
-            `\n请生成一套丰富的多条随机池台词并直接调用 dl_set_lines 写入（每类建议 3~5 句，含 default 陪玩与 autopilot 代玩，支持 {percent}/{time}/{diamonds}/{crowns}/{level_title}，写完后回复玩家已同步）。\n` +
+          : (`[台词定制请求] 玩家在 WebUI 点击了「AI 生成整套台词」。` +
+            `风格要求：${stylePrompt || '依你自身说话风格与人设'}。` +
+            (saveAsName ? `另存自制预设名："${saveAsName}"（dl_set_lines 参数 custom_preset_name）。` : '') +
+            `\n可用变量：{percent}/{time}/{diamonds}/{crowns}/{level_title}。\n` +
             brief);
 
         await this.host.pushEvent(
           {
             type: 'dancingline.lines.request',
-            ts: new Date().toISOString(),
+            ts: nowIso(this.ctx.timezone),
             source: this.id,
-            senderKey: 'dancingline:lines',
+            senderKey: 'dancingline.lines',
             text: pushText,
             meta: {
               stylePrompt,

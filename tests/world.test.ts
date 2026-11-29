@@ -581,7 +581,10 @@ describe('DancingLineWorld integration & event policy', () => {
     expect(crashEv.text).toContain('引导坐标断裂');
     expect(crashEv.text).toContain('未在秘籍内转向');
     expect(crashEv.text).toContain('窗口[');
-    expect(crashEv.text).toContain('视觉看图');
+    expect(crashEv.text).toContain('存在空间异常/未脚本转向');
+    expect(crashEv.text).not.toContain('疑似');
+    expect(crashEv.ts).toMatch(/\+08:00$/);
+    expect(crashEv.senderKey).toBe('dancingline.The_Earth');
     expect(crashEv.meta?.rootCauseStepId).toBe(1);
     const patchRes = JSON.parse(
       String(await patchPb.handler({ summary: '第1次33%落水，提前 0.12s 点击', edits: [{ step_id: 2, delta_sec: -0.12 }] }, callCtx('p5'))),
@@ -626,7 +629,7 @@ describe('DancingLineWorld integration & event policy', () => {
     }));
     await waitFor(() => events.some((e) => e.type === 'dancingline.level.cleared'), 2000, 'clear stop event');
     const clearEv = events.find((e) => e.type === 'dancingline.level.cleared')!;
-    expect(clearEv.text).toContain('通关即停手约束');
+    expect(clearEv.text).toContain('通关即停手保护');
     expect(clearEv.text).toContain('漏钻 1 颗');
     expect(clearEv.text).toContain('漏钻前局部拍点');
 
@@ -713,7 +716,9 @@ describe('DancingLineWorld integration & event policy', () => {
     }));
     await waitFor(() => events.some((e) => e.type === 'dancingline.autopilot.crashed'), 2000, 'desert opening mismatch crash');
     const desertCrash = events.find((e) => e.type === 'dancingline.autopilot.crashed')!;
-    expect(desertCrash.text).toContain('官方引导线与实景赛道不匹配');
+    expect(desertCrash.text).toContain('内置引导线与实景轨迹未发生匹配');
+    expect(desertCrash.text).toContain('coord_break=4次');
+    expect(desertCrash.text).not.toContain('疑似');
   });
 
   it('tracks session crowns without inflating persistent bestCrowns on crash and supports custom preset CRUD while protecting system presets', async () => {
@@ -999,5 +1004,17 @@ describe('DancingLineWorld integration & event policy', () => {
     expect(res.state.config.modLanguage).toBe('en');
     expect(res.state.config.linePreset).toBe('companion_en');
     expect(res.state.presets?.some((p) => p.id === 'companion_en' && p.nameEn?.includes('EN'))).toBe(true);
+
+    // Storage parts declare dancingline-* prefix cleanly and clear removes data
+    expect(enUi.storage?.map((s) => s.key)).toEqual([
+      'dancingline-lines',
+      'dancingline-history',
+      'dancingline-catalog',
+      'dancingline-playbooks',
+    ]);
+    const histStorage = enUi.storage!.find((s) => s.key === 'dancingline-history')!;
+    expect(histStorage.location).toContain('dancingline-history.json');
+    const clearHistMsg = await histStorage.clear();
+    expect(clearHistMsg).toContain('history');
   });
 });

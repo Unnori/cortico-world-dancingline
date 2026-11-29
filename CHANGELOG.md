@@ -1,11 +1,15 @@
-# Changelog
+# 更新日志
 
 ## 0.4.0
 
-- **Bilingual EN/ZH Mod & WebUI + Attribution (`云纪`)**:
-  - Full English and Chinese localization across the WebUI control panel (`client.ts`, `world.ts`, `config.ts`, `lines.ts`, `installer.ts`) and bundled C++ Companion Mod (`hid.dll` v0.5.0: `config.json` `language` `'auto'|'zh'|'en'`, OS UI language auto-detection, localized in-game bubbles/hotkeys/mode notices, and English `companion_en` cue bank).
-  - Author attribution (`云纪`) added across package metadata (`package.json`, `LICENSE`, WebUI header badge), Mod manifests (`dl_companion/mod.json`, `config.json`, `.managed_by_cortico.json`, WebSocket `hello`), and Win32 `VS_VERSION_INFO` embedded in `hid.dll`.
-  - Replaced extension icon with custom `assets/icon.png` and added official Cortico tags (`game`, `external-setup`, `companion`, `experimental`).
+- **中英双语切换支持与作者署名（`云纪`）**：
+  - WebUI 控制面板、配置 Schema、安装指引、预设名（新增英文内置预设 `companion_en`）及提示词简介全面适配按界面语言动态切换英文与简体中文；`README.md` 与 `README_zh.md` 拆分为可切换的纯英文与纯中文文档。
+  - 内置 C++ 伴侣 Mod（`hid.dll` v0.5.0）新增 `config.json` 语言设置（`"auto" | "zh" | "en"`）、Windows 界面语言自动检测、局内快捷键与模式切换提示本地化，以及默认语料英文自动回退（`"bundled_default": true`）。
+  - 在 `package.json`、`LICENSE`（MIT）、WebUI 顶部状态条、`dl_companion/mod.json`、`config.json`、WebSocket `hello`、`companion.log` 及 `hid.dll` Win32 `VS_VERSION_INFO` 中加入作者署名 `云纪`。
+  - 更换 World 图标为 `assets/icon.png`，并声明 Cortico 官方标签 `game`、`external-setup`、`companion`、`experimental`。
+- **Cortico 核心设计规范对齐**：
+  - 将 `PlaybookStore` 数据目录隔离至 `<dataDir>/dancingline-playbooks/`（兼容迁移旧 `playbooks/`），并在 `webUi().storage` 声明 `dancingline-lines`、`dancingline-history`、`dancingline-catalog`、`dancingline-playbooks` 四个存储单元。
+  - 事件时间戳统一采用 `nowIso(timezone)`、`senderKey` 采用 `dancingline.<lane>` 格式，清理事件正文中跨层的口吻要求与启发式“疑似”措辞，保持事件客观可验证与 Persona-World 解耦。
 - **Phase 5/6 引导线增强与轻量化架构（Beta · 实验性代打）**：
   - 全量改用 `HintTapField` 官方引导线提取并引入单点飞线毛刺过滤、空间锚点防漂移（`spatial_plane`）、变速曲线对齐与开局首拍 `StartLevel` 向量对齐，大幅提升《海洋》《钢琴》《西部世界》等关卡表现；自动升级旧版截断秘籍，并修复失败/通关结算弹窗误退选关及暗场（如《万圣节》40%+）局部点/聚光灯响应。
   - 大幅精简工具回执与事件体积（省 Token 流）：初次进关自动按全量引导线生成 v1，仅在失败或漏钻时推送局部±时间窗、空间断裂标记与首偏根因，支持退关后局部修补（保留错题 `✗` 留痕）。

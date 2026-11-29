@@ -1,4 +1,5 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync, mkdirSync } from 'node:fs';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type {
   LevelIntelSnapshot,
@@ -478,11 +479,13 @@ export function renderPlaybookMarkdown(record: PlaybookRecord): string {
 
 export class PlaybookStore {
   private readonly dir: string;
+  private readonly legacyDir: string;
   private cache = new Map<string, PlaybookRecord>();
   private loadedAll = false;
 
   constructor(dataDir: string) {
-    this.dir = join(dataDir, 'playbooks');
+    this.dir = join(dataDir, 'dancingline-playbooks');
+    this.legacyDir = join(dataDir, 'playbooks');
   }
 
   get directory(): string {
@@ -493,19 +496,41 @@ export class PlaybookStore {
     if (this.loadedAll) return;
     this.loadedAll = true;
     await mkdir(this.dir, { recursive: true });
-    const entries = await readdir(this.dir, { withFileTypes: true }).catch(() => []);
-    for (const ent of entries) {
-      if (!ent.isFile() || !ent.name.endsWith('.json')) continue;
-      try {
-        const raw = await readFile(join(this.dir, ent.name), 'utf8');
-        const parsed = JSON.parse(raw) as PlaybookRecord;
-        if (parsed && typeof parsed.level === 'string' && Array.isArray(parsed.revisions)) {
-          this.cache.set(parsed.level, parsed);
+    const loadFromDir = async (sourceDir: string, migrateToPrimary: boolean) => {
+      const entries = await readdir(sourceDir, { withFileTypes: true }).catch(() => []);
+      for (const ent of entries) {
+        if (!ent.isFile() || !ent.name.endsWith('.json')) continue;
+        try {
+          const raw = await readFile(join(sourceDir, ent.name), 'utf8');
+          const parsed = JSON.parse(raw) as PlaybookRecord;
+          if (parsed && typeof parsed.level === 'string' && Array.isArray(parsed.revisions)) {
+            if (!this.cache.has(parsed.level)) {
+              this.cache.set(parsed.level, parsed);
+              if (migrateToPrimary) {
+                await writeFile(playbookJsonPath(this.dir, parsed.level), `${JSON.stringify(parsed, null, 2)}\n`, 'utf8');
+                await writeFile(playbookMarkdownPath(this.dir, parsed.level), renderPlaybookMarkdown(parsed), 'utf8');
+              }
+            }
+          }
+        } catch {
+          // Ignore malformed file
         }
-      } catch {
-        // Ignore malformed file
       }
+    };
+    await loadFromDir(this.dir, false);
+    if (existsSync(this.legacyDir)) {
+      await loadFromDir(this.legacyDir, true);
     }
+  }
+
+  async clearAll(): Promise<number> {
+    await this.ensureLoaded();
+    const count = this.cache.size;
+    this.cache.clear();
+    await rm(this.dir, { recursive: true, force: true }).catch(() => undefined);
+    await rm(this.legacyDir, { recursive: true, force: true }).catch(() => undefined);
+    this.loadedAll = false;
+    return count;
   }
 
   async get(level: string): Promise<PlaybookRecord | null> {

@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   PlaybookStore,
@@ -123,5 +123,21 @@ describe('PlaybookStore & mistake trail renderer', () => {
     expect(formatStepWindow(getActiveSteps(saved), 21.4, 3, 2, 10)).toContain('#2=21.360s');
     expect(mdText).toContain('首偏根因 #1');
     expect(renderPlaybookMarkdown(saved)).toContain('Pause');
+    expect(basename(store.directory)).toBe('dancingline-playbooks');
+  });
+
+  it('migrates legacy unprefixed dataDir/playbooks into dancingline-playbooks on load', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dl-pb-mig-'));
+    cleanups.push(dir);
+    const legacyDir = join(dir, 'playbooks');
+    mkdirSync(legacyDir, { recursive: true });
+    const draft = createPlaybookRevisionRecord(null, sampleIntel(), { summary: 'legacy' });
+    writeFileSync(join(legacyDir, 'The_Earth_Remix.json'), JSON.stringify(draft), 'utf8');
+
+    const store = new PlaybookStore(dir);
+    const loaded = await store.get('The_Earth_Remix');
+    expect(loaded).not.toBeNull();
+    expect(loaded!.level).toBe('The_Earth_Remix');
+    expect(existsSync(join(dir, 'dancingline-playbooks', 'The_Earth_Remix.json'))).toBe(true);
   });
 });
