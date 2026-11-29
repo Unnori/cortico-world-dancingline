@@ -445,7 +445,8 @@ export class DancingLineWorld implements World {
   private lastConfigSignature = '';
   private lastHotPreset: LinePresetId;
   private lastAcceptedPlayMode: PlayMode = 'companion';
-  private lastUiLanguage: 'zh' | 'en' = 'zh';
+  private lastUiLanguage: 'zh' | 'en' | null = null;
+  private lastSyncedModLang: 'auto' | 'zh' | 'en' | null = null;
 
   constructor(ctx: WorldContext<DancingLineConfig>, deps: DancingLineWorldDeps = {}) {
     this.ctx = ctx;
@@ -462,12 +463,11 @@ export class DancingLineWorld implements World {
   }
 
   private uiLang(): 'zh' | 'en' {
-    return this.lastUiLanguage;
+    return this.lastUiLanguage ?? 'zh';
   }
 
-  private resolvedModLang(): 'zh' | 'en' {
-    const ml = this.ctx.cfg.modLanguage;
-    return ml === 'zh' || ml === 'en' ? ml : this.lastUiLanguage;
+  private resolvedModLang(): 'auto' | 'zh' | 'en' {
+    return this.lastUiLanguage ?? 'auto';
   }
 
   private effectiveLineBank(): LineBank {
@@ -482,7 +482,6 @@ export class DancingLineWorld implements World {
     const c = this.ctx.cfg;
     return JSON.stringify([
       c.gameDir,
-      c.modLanguage ?? 'auto',
       c.linePreset,
       c.avatarHeightPx,
       c.lookaheadSec,
@@ -517,9 +516,7 @@ export class DancingLineWorld implements World {
       riskAccepted,
       modeLocked,
       lockReason: modeLocked
-        ? (this.lastUiLanguage === 'en'
-          ? 'Active run in progress: Play Mode is locked until you exit to menu or finish the run.'
-          : '当前关卡正在奔跑中，游玩模式已锁定；退回选关或结束本把后即可自由切换。')
+        ? (this.uiLang() === 'en' ? 'Locked during active run.' : '曲目奔跑中，暂不可切换模式。')
         : null,
       dynamicFx: this.ctx.cfg.autopilotDynamicFx !== false,
       followHead: this.ctx.cfg.autopilotFollowHead !== false,
@@ -537,7 +534,9 @@ export class DancingLineWorld implements World {
 
   private async syncConfigPatchNow(): Promise<InstallStatus> {
     this.lastConfigSignature = this.captureConfigSignature();
-    const patch = modConfigPatchFrom(this.ctx.cfg, this.resolvedModLang());
+    const modLang = this.resolvedModLang();
+    this.lastSyncedModLang = modLang;
+    const patch = modConfigPatchFrom(this.ctx.cfg, modLang);
     const install = await this.refreshInstall();
     await syncGameDiskConfig(install.gameDir, patch);
     this.bridge?.sendConfig(patch);
@@ -804,14 +803,12 @@ export class DancingLineWorld implements World {
 
   private buildSnapshot(install: InstallStatus): PanelSnapshot {
     return {
-      author: BUNDLED_MOD_AUTHOR,
       connected: this.bridge?.connected ?? false,
       modVersion: this.modVersion,
       discoveryFile: this.bridge?.discoveryFile ?? this.ctx.cfg.bridgeFile,
       install,
       config: {
         gameDir: this.ctx.cfg.gameDir,
-        modLanguage: this.ctx.cfg.modLanguage ?? 'auto',
         linePreset: normalizePresetId(this.lastHotPreset || this.ctx.cfg.linePreset),
         avatarHeightPx: this.ctx.cfg.avatarHeightPx,
         lookaheadSec: this.ctx.cfg.lookaheadSec,
@@ -832,7 +829,7 @@ export class DancingLineWorld implements World {
       activeIntel: this.currentIntel,
       activePlaybook: this.activePlaybook,
       playbooks: this.playbooks.listSummaries(),
-      lines: this.lineBank,
+      lines: this.effectiveLineBank(),
       presets: listAllPresets(this.customPresets, this.uiLang()),
       history: this.getSortedHistory().slice(0, 25),
       catalog: this.catalog,
@@ -872,7 +869,9 @@ export class DancingLineWorld implements World {
           this.uiLang() === 'en' ? `Game connected (Companion Mod v${version})` : `游戏已连接（Companion Mod v${version}）`,
         );
         host.log.info(`[dancingline] game connected (mod v${version})`);
-        const patch = modConfigPatchFrom(this.ctx.cfg, this.resolvedModLang());
+        const modLang = this.resolvedModLang();
+        this.lastSyncedModLang = modLang;
+        const patch = modConfigPatchFrom(this.ctx.cfg, modLang);
         bridge.sendConfig(patch);
         bridge.sendLines(this.effectiveLineBank());
         if (this.activePlaybook) {
@@ -942,7 +941,7 @@ export class DancingLineWorld implements World {
         }
         this.recordRecent(
           'mode.changed',
-          wantMode === 'autopilot' ? '设置已切换为【伴侣自己玩（Autopilot）】' : '设置已切回【陪玩模式】',
+          wantMode === 'autopilot' ? '设置已切换为伴侣代玩' : '设置已切回陪玩模式',
         );
       }
     }
@@ -965,8 +964,9 @@ export class DancingLineWorld implements World {
         lines: this.lineBank,
         customPresets: this.customPresets,
       });
-      await syncGameDiskLines(install.gameDir, this.lineBank);
-      this.bridge?.sendLines(this.lineBank);
+      const activeLines = this.effectiveLineBank();
+      await syncGameDiskLines(install.gameDir, activeLines);
+      this.bridge?.sendLines(activeLines);
       this.recordRecent(
         'lines.preset',
         this.uiLang() === 'en' ? `Preset switched via config to ${cfgPreset}` : `配置变更切换台词预设为 ${cfgPreset}`,
@@ -2219,10 +2219,10 @@ export class DancingLineWorld implements World {
       panels: [
         {
           id: 'control',
-          title: isEn ? 'Companion & Injection Control' : '伴侣注入与实时控制台',
+          title: isEn ? 'Dancing Line Control' : '《跳舞的线》控制台',
           description: isEn
-            ? 'Detect Steam Dancing Line, install/uninstall the reversible overlay mod, edit or AI-generate pre-injected lines, and monitor live runs.'
-            : '检测本机 Steam《跳舞的线》、一键可逆注入或清空 Mod、编辑与 AI 生成预置台词、实时查看进度与发送气泡。',
+            ? 'Steam Mod injection, cue presets, live run telemetry, and Autopilot controls.'
+            : 'Steam 注入、台词预设编辑、实时进度与伴侣代玩控制。',
           getMethods: ['state'],
         },
       ],
@@ -2354,7 +2354,18 @@ export class DancingLineWorld implements World {
 
     switch (method) {
       case 'state': {
-        const install = await this.refreshInstall();
+        const curModLang = this.resolvedModLang();
+        let install: InstallStatus;
+        if (curModLang !== this.lastSyncedModLang) {
+          install = await this.syncConfigPatchNow();
+          if (!this.linesCustomized && normalizePresetId(this.ctx.cfg.linePreset) === 'companion_neutral') {
+            const nextLines = this.effectiveLineBank();
+            await syncGameDiskLines(install.gameDir, nextLines);
+            this.bridge?.sendLines(nextLines);
+          }
+        } else {
+          install = await this.refreshInstall();
+        }
         return this.buildSnapshot(install);
       }
 
@@ -2419,54 +2430,6 @@ export class DancingLineWorld implements World {
           ok: res.ok,
           message: res.message,
           state: this.buildSnapshot(res.install),
-        };
-      }
-
-      case 'setModLanguage': {
-        const rawLang = typeof args[0] === 'string' ? args[0].trim() : 'auto';
-        const nextModLang = rawLang === 'zh' || rawLang === 'en' ? rawLang : 'auto';
-        this.ctx.persist({ modLanguage: nextModLang });
-        const resolved = this.resolvedModLang();
-        const curPreset = normalizePresetId(this.ctx.cfg.linePreset);
-        if (!this.linesCustomized) {
-          if (resolved === 'en' && curPreset === 'companion_neutral') {
-            this.ctx.persist({ linePreset: 'companion_en' });
-            this.lastHotPreset = 'companion_en';
-            this.lineBank = getPresetLines('companion_en', this.customPresets);
-            await savePersistedLines(this.linesFile, {
-              customized: false,
-              preset: 'companion_en',
-              lines: this.lineBank,
-              customPresets: this.customPresets,
-            });
-            await syncGameDiskLines(this.lastInstall?.gameDir ?? null, this.lineBank);
-            this.bridge?.sendLines(this.lineBank);
-          } else if (resolved === 'zh' && curPreset === 'companion_en') {
-            this.ctx.persist({ linePreset: 'companion_neutral' });
-            this.lastHotPreset = 'companion_neutral';
-            this.lineBank = getPresetLines('companion_neutral', this.customPresets);
-            await savePersistedLines(this.linesFile, {
-              customized: false,
-              preset: 'companion_neutral',
-              lines: this.lineBank,
-              customPresets: this.customPresets,
-            });
-            await syncGameDiskLines(this.lastInstall?.gameDir ?? null, this.lineBank);
-            this.bridge?.sendLines(this.lineBank);
-          }
-        }
-        const install = await this.syncConfigPatchNow();
-        this.recordRecent(
-          'mod.language',
-          isEn ? `Mod language set to ${nextModLang} (resolved: ${resolved})` : `已设置 Mod 语言为 ${nextModLang}（当前生效：${resolved}）`,
-        );
-        this.broadcastPanelSnapshot(install);
-        return {
-          ok: true,
-          message: isEn
-            ? `Mod language updated to ${nextModLang.toUpperCase()} (${resolved.toUpperCase()}).`
-            : `Mod 语言已切换为 ${nextModLang === 'auto' ? `自动（${resolved === 'en' ? '英文' : '中文'}）` : resolved === 'en' ? 'English' : '简体中文'} 并同步。`,
-          state: this.buildSnapshot(install),
         };
       }
 

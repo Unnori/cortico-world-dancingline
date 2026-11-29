@@ -2,7 +2,7 @@
   "name": "cortico-world-dancingline",
   "version": "0.4.0",
   "type": "module",
-  "description": "Dancing Line companion overlay & Steam Mod injector World for Cortico (switchable EN/ZH UI & Mod, by 云纪)",
+  "description": "Dancing Line companion overlay & Steam Mod injector World for Cortico",
   "author": "云纪",
   "keywords": [
     "cortico-world",
@@ -46,11 +46,11 @@
     "locales": {
       "zh": {
         "displayName": "跳舞的线",
-        "description": "《跳舞的线》游戏伴侣（作者：云纪）：一键可逆注入 Steam 版、中英双语局内立绘气泡与预警台词、实时同步游戏进度，并在通关或退回选关时向桌宠汇报客观战绩（含实验性引导线代打 Beta）。"
+        "description": "《跳舞的线》游戏伴侣：一键可逆注入 Steam 版、自动双语局内立绘气泡与预警台词、实时同步游戏进度、实验性引导线代打，并在通关或退回选关时向桌宠汇报客观战绩。"
       },
       "en": {
         "displayName": "Dancing Line",
-        "description": "Dancing Line companion bridge (by 云纪): one-click reversible Steam mod injection, bilingual (EN/ZH) overlay & cue lines, live telemetry, objective clear/exit recaps, and experimental Guide-Path Autopilot [Beta]."
+        "description": "Dancing Line companion bridge: one-click reversible Steam mod injection, automatic EN/ZH overlay & cue lines, live telemetry, experimental Guide-Path Autopilot, and objective clear/exit recaps."
       }
     }
   },

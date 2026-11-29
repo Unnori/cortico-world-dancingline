@@ -340,7 +340,7 @@ describe('DancingLine WebUI control panel', () => {
 
     calls.length = 0;
     const buttons = Array.from(root.querySelectorAll('button'));
-    const injectBtn = buttons.find((b) => b.textContent?.includes('校验 / 覆盖'))!;
+    const injectBtn = buttons.find((b) => b.textContent?.includes('校验 / 修复注入'))!;
     injectBtn.click();
     await new Promise((r) => setTimeout(r, 10));
     expect(calls.some((c) => c.method === 'install')).toBe(true);
@@ -356,7 +356,7 @@ describe('DancingLine WebUI control panel', () => {
     const calls: InvokeCall[] = [];
     const root = mountControl(calls, 'en');
     await new Promise((r) => setTimeout(r, 10));
-    expect(root.textContent).toContain('Steam Detection & Reversible Mod Injection');
+    expect(root.textContent).toContain('Steam Detection & Mod Injection');
     expect(root.textContent).toContain('Live Session');
 
     calls.length = 0;
@@ -408,20 +408,20 @@ describe('DancingLine WebUI control panel', () => {
     const root = mountControl(calls, 'zh', menuState);
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(root.textContent).toContain('存档污染、引导线机制限制与作弊风险声明');
+    expect(root.textContent).toContain('存档污染、引导线限制与作弊风险声明');
     expect(root.textContent).toContain('《田野》');
     expect(root.textContent).toContain('《战殇》');
     expect(root.textContent).toContain('《沙漠》');
-    expect(root.textContent).toContain('不会自主探索新路线');
-    expect(root.textContent).toContain('伴侣自己玩（Autopilot）');
-    expect(root.textContent).toContain('Mod语言: 英文');
+    expect(root.textContent).toContain('不自主探索新路线');
+    expect(root.textContent).toContain('伴侣代玩');
+    expect(root.textContent).not.toContain('Mod语言');
     expect(root.textContent).not.toContain('Manual ⇄ Autopilot');
     expect(root.textContent).toContain('Beta · 实验性');
     expect(root.textContent).toContain('通关秘籍本');
     expect(root.textContent).toContain('21.36s');
 
     calls.length = 0;
-    const apBtn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('伴侣自己玩'))!;
+    const apBtn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('切换为伴侣代玩'))!;
     expect(apBtn.disabled).toBe(false);
     apBtn.click();
     await new Promise((r) => setTimeout(r, 15));
@@ -453,8 +453,8 @@ describe('DancingLine WebUI control panel', () => {
       }),
     );
     await new Promise((r) => setTimeout(r, 10));
-    expect(lockedRoot.textContent).toContain('局内已锁定');
-    const compLockedBtn = Array.from(lockedRoot.querySelectorAll('button')).find((b) => b.textContent?.includes('陪玩模式（手操）'))!;
+    expect(lockedRoot.textContent).toContain('奔跑中已锁定');
+    const compLockedBtn = Array.from(lockedRoot.querySelectorAll('button')).find((b) => b.textContent?.includes('切换为陪玩模式'))!;
     expect(compLockedBtn.disabled).toBe(true);
 
     // Switch to archived v1 in Playbook viewer -> crossed-out mistake appears!
@@ -585,10 +585,8 @@ describe('DancingLine WebUI control panel', () => {
     const calls: InvokeCall[] = [];
     const base = sampleState();
     const enState = sampleState({
-      author: '云纪',
       config: {
         ...base.config,
-        modLanguage: 'en',
         linePreset: 'companion_en',
       },
       install: {
@@ -606,27 +604,22 @@ describe('DancingLine WebUI control panel', () => {
     const root = mountControl(calls, 'en', enState);
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(root.textContent).toContain('Author: 云纪');
-    expect(root.textContent).toContain('Mod: Chinese');
-    expect(root.textContent).toContain('Mod: English');
+    expect(root.textContent).not.toContain('Author:');
+    expect(root.textContent).not.toContain('云纪');
+    expect(root.textContent).not.toContain('Mod: Chinese');
+    expect(root.textContent).not.toContain('Mod: English');
+    expect(root.querySelector('select.dl-lang-select')).toBeNull();
     expect(root.textContent).toContain('Retries 0/5');
-    expect(root.textContent).toContain('Energetic Companion (Default EN)');
-    expect(root.textContent).toContain('(Cleared)');
-    expect(root.textContent).toContain('(Active)');
+    expect(root.textContent).toContain('Vivid Companion (EN)');
+    expect(root.textContent).toContain('· Cleared');
+    expect(root.textContent).toContain('✓Active');
+    expect(root.textContent).toContain('📜 v2 Active');
     expect(root.textContent).toContain('Checkpoint #1');
     const v1Btn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.startsWith('v1')) as HTMLButtonElement;
     v1Btn.click();
-    expect(root.textContent).toContain('(Archive)');
+    expect(root.textContent).toContain('v1 Archive');
     expect(root.textContent).not.toContain('连败计数');
-    expect(root.textContent).not.toContain('旧版留痕');
+    expect(root.textContent).not.toContain('旧版');
     expect(root.textContent).not.toContain('存档点');
-
-    calls.length = 0;
-    const langSel = root.querySelector('select.dl-lang-select') as HTMLSelectElement;
-    expect(langSel).toBeTruthy();
-    langSel.value = 'en';
-    langSel.dispatchEvent(new dom.window.Event('change'));
-    await new Promise((r) => setTimeout(r, 15));
-    expect(calls.some((c) => c.method === 'setModLanguage' && c.args[0] === 'en')).toBe(true);
   });
 });

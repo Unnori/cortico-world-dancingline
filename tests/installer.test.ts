@@ -274,9 +274,9 @@ describe('Reversible mod install & uninstall', () => {
     );
     writeFileSync(join(gameDir, 'Dancing Line.exe'), 'EXE');
 
-    const cfgPatch = modConfigPatchFrom(
-      { ...dancingLineDefaults(), modLanguage: 'en' },
-    );
+    expect(modConfigPatchFrom(dancingLineDefaults()).language).toBe('auto');
+
+    const cfgPatch = modConfigPatchFrom(dancingLineDefaults(), 'en');
     const installed = await installMod({
       packageDir: pkgDir,
       configuredDir: gameDir,
@@ -287,7 +287,7 @@ describe('Reversible mod install & uninstall', () => {
     });
     expect(installed.ok).toBe(true);
     expect(installed.message).toContain('Installed Dancing Line Companion Mod');
-    expect(installed.message).toContain('by 云纪');
+    expect(installed.message).not.toContain('by 云纪');
 
     const writtenCfg = JSON.parse(readFileSync(join(gameDir, 'dl_companion', 'config.json'), 'utf8')) as {
       author?: string;

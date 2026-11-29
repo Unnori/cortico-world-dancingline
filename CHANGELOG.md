@@ -2,10 +2,10 @@
 
 ## 0.4.0
 
-- **中英双语切换支持与作者署名（`云纪`）**：
-  - WebUI 控制面板、配置 Schema、安装指引、预设名（新增英文内置预设 `companion_en`）及提示词简介全面适配按界面语言动态切换英文与简体中文；`README.md` 与 `README_zh.md` 拆分为可切换的纯英文与纯中文文档。
-  - 内置 C++ 伴侣 Mod（`hid.dll` v0.5.0）新增 `config.json` 语言设置（`"auto" | "zh" | "en"`）、Windows 界面语言自动检测、局内快捷键与模式切换提示本地化，以及默认语料英文自动回退（`"bundled_default": true`）。
-  - 在 `package.json`、`LICENSE`（MIT）、WebUI 顶部状态条、`dl_companion/mod.json`、`config.json`、WebSocket `hello`、`companion.log` 及 `hid.dll` Win32 `VS_VERSION_INFO` 中加入作者署名 `云纪`。
+- **自动中英双语与简洁面板梳理（署名保留于元数据：`云纪`）**：
+  - WebUI 控制面板、配置 Schema、安装指引、预设名（新增英文内置预设 `companion_en`）及提示词简介按宿主界面语言自动显示中文或英文；`README.md` 与 `README_zh.md` 拆分为可切换的纯英文与纯中文文档。
+  - 内置 C++ 伴侣 Mod（`hid.dll` v0.5.0）支持由宿主界面语言自动同步，并在默认 `"auto"` 模式下自动识别 Windows 系统界面语言（`GetUserDefaultUILanguage`），局内快捷键、模式切换提示及内置默认语料自动随语言生效，移除冗余手动切换控件与括号注释。
+  - 作者署名 `云纪` 规范保留在 `package.json`、`LICENSE`（MIT）、`dl_companion/mod.json`、`config.json`、WebSocket `hello`、`companion.log` 及 `hid.dll` Win32 `VS_VERSION_INFO` 元数据中。
   - 更换 World 图标为 `assets/icon.png`，并声明 Cortico 官方标签 `game`、`external-setup`、`companion`、`experimental`。
 - **Cortico 核心设计规范对齐**：
   - 将 `PlaybookStore` 数据目录隔离至 `<dataDir>/dancingline-playbooks/`（兼容迁移旧 `playbooks/`），并在 `webUi().storage` 声明 `dancingline-lines`、`dancingline-history`、`dancingline-catalog`、`dancingline-playbooks` 四个存储单元。

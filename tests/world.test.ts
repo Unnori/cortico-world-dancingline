@@ -968,7 +968,7 @@ describe('DancingLineWorld integration & event policy', () => {
     expect(upgradedState.playbooks?.find((p) => p.level === 'The_Maze')?.stepCount).toBe(16);
   });
 
-  it('supports bilingual EN/ZH webUi config, author attribution (云纪), and setModLanguage switching', async () => {
+  it('supports bilingual EN/ZH webUi config and automatically syncs Mod language to host UI language without manual toggle', async () => {
     const { dataDir, pkgDir, gameDir, bridgeFile } = setupTempEnv();
     const { host } = makeHost();
     const def = createDancingLineDefinition({
@@ -986,24 +986,39 @@ describe('DancingLineWorld integration & event policy', () => {
 
     const enUi = world.webUi!('en');
     expect(enUi.label).toBe('Dancing Line');
-    expect(enUi.config?.[0]?.schema.title).toContain('Dancing Line Companion Settings');
-    expect(enUi.config?.[0]?.schema.properties?.['worlds.dancingline.modLanguage']).toBeDefined();
+    expect(enUi.config?.[0]?.schema.title).toBe('Dancing Line');
+    expect(enUi.config?.[0]?.schema.properties?.['worlds.dancingline.modLanguage']).toBeUndefined();
 
-    const res = (await enUi.invoke!('control', 'setModLanguage', ['en'])) as {
-      ok: boolean;
-      message: string;
-      state: {
-        author?: string;
-        config: { modLanguage?: string; linePreset: string };
-        presets?: Array<{ id: string; nameEn?: string }>;
-      };
+    const installed = (await enUi.invoke!('control', 'install', [])) as { ok: boolean };
+    expect(installed.ok).toBe(true);
+
+    const resEn = (await enUi.invoke!('control', 'state', [])) as {
+      config: { linePreset: string };
+      lines: { default: { level_start: string[] } };
+      presets?: Array<{ id: string; nameEn?: string }>;
     };
-    expect(res.ok).toBe(true);
-    expect(res.message).toContain('EN');
-    expect(res.state.author).toBe('云纪');
-    expect(res.state.config.modLanguage).toBe('en');
-    expect(res.state.config.linePreset).toBe('companion_en');
-    expect(res.state.presets?.some((p) => p.id === 'companion_en' && p.nameEn?.includes('EN'))).toBe(true);
+    expect(resEn.config.linePreset).toBe('companion_neutral');
+    expect(resEn.lines.default.level_start.join('\n')).toMatch(/[A-Za-z]/);
+    expect(resEn.lines.default.level_start.join('\n')).not.toMatch(/[\u4e00-\u9fa5]/);
+    expect(resEn.presets?.some((p) => p.id === 'companion_en' && p.nameEn?.includes('EN'))).toBe(true);
+
+    const diskCfgEn = JSON.parse(readFileSync(join(gameDir, 'dl_companion', 'config.json'), 'utf8')) as {
+      author?: string;
+      language?: string;
+    };
+    expect(diskCfgEn.author).toBe('云纪');
+    expect(diskCfgEn.language).toBe('en');
+
+    const zhUi = world.webUi!('zh');
+    expect(zhUi.config?.[0]?.schema.title).toBe('《跳舞的线》');
+    const resZh = (await zhUi.invoke!('control', 'state', [])) as {
+      lines: { default: { level_start: string[] } };
+    };
+    expect(resZh.lines.default.level_start.join('\n')).toMatch(/[\u4e00-\u9fa5]/);
+    const diskCfgZh = JSON.parse(readFileSync(join(gameDir, 'dl_companion', 'config.json'), 'utf8')) as {
+      language?: string;
+    };
+    expect(diskCfgZh.language).toBe('zh');
 
     // Storage parts declare dancingline-* prefix cleanly and clear removes data
     expect(enUi.storage?.map((s) => s.key)).toEqual([

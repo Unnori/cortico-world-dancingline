@@ -10,7 +10,7 @@
 **作者：** 云纪  
 **开源仓库：** <https://github.com/Unnori/cortico-world-dancingline>
 
-《跳舞的线》（Dancing Line，Steam AppID `4395300`）的 Cortico World 扩展与内置 Windows x64 桌面伴侣 Mod（`hid.dll` v0.5.0），支持 WebUI 面板与游戏内 Mod 的中英双语切换。
+《跳舞的线》（Dancing Line，Steam AppID `4395300`）的 Cortico World 扩展与内置 Windows x64 桌面伴侣 Mod（`hid.dll` v0.5.0），控制台面板与游戏内 Mod 均自动跟随系统或宿主语言显示中文或英文。
 
 ---
 
@@ -18,11 +18,11 @@
 
 1. **一键可逆 Steam 识别与 Mod 注入**
    - 自动检索本机 Steam 注册表、`libraryfolders.vdf` 与 `appmanifest_4395300.acf` 定位游戏目录，亦支持在 WebUI 手动浏览选择。
-   - 一键部署 `hid.dll`（代理 DLL + IL2CPP Hook）及 `dl_companion/` 配置、台词库与立绘目录，不改动游戏本体程序或存档（`mod.json` 与 Win32 `VS_VERSION_INFO` 均署名 `云纪`）。
-   - 点击「清空注入」可完整移除托管文件（若原存在第三方 `hid.dll` 会自动还原备份），并基于 SHA-256 校验保护玩家自制 PNG 立绘不被覆盖或误删。
+   - 一键部署 `hid.dll`（代理 DLL + IL2CPP Hook）及 `dl_companion/` 配置、台词库与立绘目录，不改动游戏本体程序或存档（`mod.json` 与 Win32 `VS_VERSION_INFO` 署名 `云纪`）。
+   - 点击「卸载注入」可完整移除托管文件（若原存在第三方 `hid.dll` 会自动还原备份），并基于 SHA-256 校验保护玩家自制 PNG 立绘不被覆盖或误删。
 
-2. **中英切换立绘气泡、预设库与 AI 台词生成**
-   - 支持 WebUI 面板按 Cortico 语言切换中文/英文，同时支持游戏内 Mod 语言切换（`config.json` 的 `"language": "auto" | "zh" | "en"`，自动模式按 Windows 系统语言识别）。
+2. **自动双语立绘气泡、预设库与 AI 台词生成**
+   - 控制台与游戏内 Mod 语言自动同步 Cortico 宿主界面语言，并在离线默认态按本机 Windows 系统语言（`GetUserDefaultUILanguage`）自动识别，无需手动切换。
    - 内置 6 套预设（`companion_neutral`、`companion_en`、`coach`、`chill`、`minimal`、`silent`），支持随机不重复抽句、自制预设增删改（系统预设受保护）、通过本地回环 WebSocket（`127.0.0.1` + 随机端口 + 临时 Token）实时热推送，以及一键推送 `dancingline.lines.request` 让桌宠编写台词。
    - 支持将透明底 RGBA PNG 放入 `dl_companion/sprites/` 替换默认形象与 6 个表情差分（目录内附单图批量生成工作流 `AGENT_SPRITE_WORKFLOW.md`）。
 

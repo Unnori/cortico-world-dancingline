@@ -519,14 +519,12 @@ export interface AutopilotPanelStatus {
 }
 
 export interface PanelSnapshot {
-  author?: string;
   connected: boolean;
   modVersion: string | null;
   discoveryFile: string;
   install: InstallStatus;
   config: {
     gameDir: string;
-    modLanguage?: 'auto' | 'zh' | 'en';
     linePreset: LinePresetId;
     avatarHeightPx: number;
     lookaheadSec: number;

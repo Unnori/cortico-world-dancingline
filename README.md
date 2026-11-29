@@ -10,7 +10,7 @@
 **Author:** 云纪  
 **Repository:** <https://github.com/Unnori/cortico-world-dancingline>
 
-A Cortico World extension and bundled Windows x64 overlay Mod (`hid.dll` v0.5.0) for **Dancing Line** (Steam AppID `4395300`), with switchable English / Simplified Chinese UI and in-game Mod localization.
+A Cortico World extension and bundled Windows x64 overlay Mod (`hid.dll` v0.5.0) for **Dancing Line** (Steam AppID `4395300`), with automatic English / Simplified Chinese localization for both the control panel and the in-game overlay.
 
 ---
 
@@ -19,10 +19,10 @@ A Cortico World extension and bundled Windows x64 overlay Mod (`hid.dll` v0.5.0)
 1. **One-Click Reversible Steam Detection & Mod Injection**
    - Automatically locates Steam Dancing Line via the Windows Registry, `libraryfolders.vdf`, and `appmanifest_4395300.acf` (with manual directory browsing in WebUI).
    - Deploys `hid.dll` (proxy DLL + IL2CPP Hook) and `dl_companion/` without modifying game executables or save files (`mod.json` & Win32 `VS_VERSION_INFO` attributed to `云纪`).
-   - One-click **Uninstall (Clean)** removes managed files cleanly, restores any backed-up third-party `hid.dll`, and preserves custom PNG sprites via SHA-256 verification.
+   - One-click **Uninstall** removes managed files cleanly, restores any backed-up third-party `hid.dll`, and preserves custom PNG sprites via SHA-256 verification.
 
-2. **Switchable EN/ZH Overlay, Cue Presets & Pet AI Generator**
-   - Supports dynamic language switching across WebUI (`zh` / `en`) and in-game Mod (`"language": "auto" | "zh" | "en"` with Windows UI language auto-detection).
+2. **Automatic Bilingual Overlay, Cue Presets & Pet AI Generator**
+   - WebUI and the in-game Mod automatically match your Cortico host language (`zh` / `en`) and fall back to Windows UI language (`GetUserDefaultUILanguage`) when `"language": "auto"` is active offline — no manual language toggle required.
    - Ships with 6 built-in presets (`companion_neutral`, `companion_en`, `coach`, `chill`, `minimal`, `silent`), player custom preset CRUD (built-in presets protected), hot-reload over localhost WebSocket (`127.0.0.1` + ephemeral token), and one-click `dancingline.lines.request` push so your bot can author custom cue packs.
    - Drop transparent RGBA PNGs into `dl_companion/sprites/` (see `AGENT_SPRITE_WORKFLOW.md` for single-image expression batch generation).
 

@@ -440,11 +440,11 @@ export async function inspectInstallStatus(
     spriteFilesStatus: spriteInfo.spriteFilesStatus,
     note: upToDate
       ? (isEn
-          ? `Companion Mod v${BUNDLED_MOD_VERSION} (by ${BUNDLED_MOD_AUTHOR}) is ready${spriteInfo.customSpritesProtected ? ' (custom sprites protected)' : ''}.`
-          : `伴侣 Mod v${BUNDLED_MOD_VERSION}（作者：${BUNDLED_MOD_AUTHOR}）已就绪${spriteInfo.customSpritesProtected ? '（检测到自制立绘，已受保护）' : ''}，可随时在面板中更新或清空注入。`)
+          ? `Companion Mod v${BUNDLED_MOD_VERSION} is ready${spriteInfo.customSpritesProtected ? ' (custom sprites protected)' : ''}.`
+          : `伴侣 Mod v${BUNDLED_MOD_VERSION} 已就绪${spriteInfo.customSpritesProtected ? '，已保护自制立绘' : ''}。`)
       : (isEn
-          ? `Installed v${manifest?.version ?? '?'}, bundled v${BUNDLED_MOD_VERSION} available. Update when game is closed (custom sprites preserved).`
-          : `当前已安装 v${manifest?.version ?? '未知'}，内置包为 v${BUNDLED_MOD_VERSION}，可一键更新注入（自制立绘会自动保留）。`),
+          ? `Installed v${manifest?.version ?? '?'}, bundled v${BUNDLED_MOD_VERSION} available. Update with game closed.`
+          : `已安装 v${manifest?.version ?? '未知'}，内置版本 v${BUNDLED_MOD_VERSION}，关闭游戏后可更新。`),
   };
 }
 
@@ -714,11 +714,11 @@ export async function installMod(opts: {
   return {
     ok: true,
     message: isEn
-      ? `Installed Dancing Line Companion Mod v${BUNDLED_MOD_VERSION} (by ${BUNDLED_MOD_AUTHOR}) into ${status.gameDir}${
+      ? `Installed Dancing Line Companion Mod v${BUNDLED_MOD_VERSION} into ${status.gameDir}${
           preservedCustomCount > 0 ? ` (${preservedCustomCount} custom sprite file(s) preserved)` : ''
         }`
-      : `已完成《跳舞的线》伴侣 Mod v${BUNDLED_MOD_VERSION}（作者：${BUNDLED_MOD_AUTHOR}）注入：${status.gameDir}${
-          preservedCustomCount > 0 ? `（已自动保留 ${preservedCustomCount} 张自制立绘文件，未被覆盖）` : ''
+      : `已完成《跳舞的线》伴侣 Mod v${BUNDLED_MOD_VERSION} 注入：${status.gameDir}${
+          preservedCustomCount > 0 ? `（保留了 ${preservedCustomCount} 张自制立绘）` : ''
         }`,
     install: after,
   };
