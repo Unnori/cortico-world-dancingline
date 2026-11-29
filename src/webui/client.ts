@@ -199,14 +199,17 @@ const controlPanel = {
     // -----------------------------------------------------------------------
     const installSheet = ui.sheet({
       title: isEn ? 'Steam Detection & Mod Injection' : 'Steam 目录与 Mod 注入',
+      desc: isEn
+        ? 'Embeds an interactive companion overlay into the corner of Steam Dancing Line for live cues, mood portraits, and run recaps, plus optional Guide-Path Autopilot.'
+        : '将桌宠接入 Steam 版《跳舞的线》游戏角落：陪玩互动、节点吐槽冒泡、同步手操/代打战绩并汇报战果，也支持自定义立绘台词与实验性引导线代打。',
     });
 
     const onboardBanner = ui.h(
       'div',
       'dl-onboard-banner',
       isEn
-        ? 'Close Dancing Line and click Inject Mod below.'
-        : '尚未注入 Mod：关闭游戏后确认目录并点击「一键注入 Mod」。',
+        ? 'Quick Start: 1. Close Dancing Line and confirm the game folder below. 2. Click Inject Mod to install cleanly. 3. Launch Dancing Line from Steam to connect automatically.'
+        : '新手 3 步上手：① 关闭《跳舞的线》并确认下方游戏路径正确；② 点击「一键注入 Mod」写入伴侣插件，随时可点「清空注入」完整还原；③ 从 Steam 启动游戏即可自动连线陪玩。',
     );
 
     const pathInput = ui.input({
@@ -884,7 +887,7 @@ const controlPanel = {
       }
     }
 
-    function renderInstall(install: InstallStatus): void {
+    function renderInstall(install: InstallStatus, connected = Boolean(currentState?.connected)): void {
       const labelMap: Record<InstallStatus['status'], { zh: string; en: string; tone: 'on' | 'off' | 'plain' }> = {
         installed: { zh: `已注入 v${install.installedVersion ?? install.bundledVersion}`, en: `Installed v${install.installedVersion ?? install.bundledVersion}`, tone: 'on' },
         outdated: { zh: `可更新 v${install.bundledVersion}`, en: `Update v${install.bundledVersion}`, tone: 'plain' },
@@ -908,15 +911,19 @@ const controlPanel = {
         pathInput.value = install.gameDir ?? currentState?.config.gameDir ?? '';
       }
 
-      onboardBanner.hidden = install.status === 'installed';
+      onboardBanner.hidden = install.status === 'installed' && connected;
       if (install.status === 'outdated') {
         onboardBanner.textContent = isEn
-          ? `Mod v${install.bundledVersion} available. Close Dancing Line and click Update.`
-          : `发现新版 Mod v${install.bundledVersion}，关闭游戏后点击更新。`;
+          ? `Mod v${install.bundledVersion} is available. Close Dancing Line and click Update; custom PNG sprites are preserved.`
+          : `发现新版 Mod v${install.bundledVersion}：请先关闭《跳舞的线》后点击「更新」，自制 PNG 立绘会自动保留。`;
+      } else if (install.status === 'installed' && !connected) {
+        onboardBanner.textContent = isEn
+          ? 'Mod injected! Launch Dancing Line from Steam to connect automatically; switch modes below or customize sprites and lines in the tabs above.'
+          : 'Mod 已注入就绪！从 Steam 启动《跳舞的线》即可自动连线；进关后伴侣会在角落陪玩，可在下方切换陪玩/代打，或在上方页签调整立绘与台词。';
       } else if (install.status === 'not_installed' || install.status === 'no_game_dir' || install.status === 'invalid_game_dir' || install.status === 'foreign_hid') {
         onboardBanner.textContent = isEn
-          ? 'Close Dancing Line and click Inject Mod below.'
-          : '尚未注入 Mod：请先关闭游戏，再点击「一键注入 Mod」。';
+          ? 'Quick Start: 1. Close Dancing Line and confirm the game folder below. 2. Click Inject Mod to install cleanly. 3. Launch Dancing Line from Steam to connect automatically.'
+          : '新手 3 步上手：① 关闭《跳舞的线》并确认下方游戏路径正确；② 点击「一键注入 Mod」写入伴侣插件，随时可点「清空注入」完整还原；③ 从 Steam 启动游戏即可自动连线陪玩。';
       }
 
       injectBtn.textContent =
@@ -1294,7 +1301,7 @@ const controlPanel = {
 
     function applySnapshot(state: PanelSnapshot): void {
       currentState = state;
-      renderInstall(state.install);
+      renderInstall(state.install, state.connected);
       renderModeControls(state);
       connPill.textContent = state.connected
         ? (isEn ? `Online v${state.modVersion ?? '?'}` : `已连线 v${state.modVersion ?? '?'}`)

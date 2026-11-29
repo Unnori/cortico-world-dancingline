@@ -357,7 +357,36 @@ describe('DancingLine WebUI control panel', () => {
     const root = mountControl(calls, 'en');
     await new Promise((r) => setTimeout(r, 10));
     expect(root.textContent).toContain('Steam Detection & Mod Injection');
+    expect(root.textContent).toContain('Embeds an interactive companion overlay');
     expect(root.textContent).toContain('Live Session');
+
+    // First-time user onboarding banner appears cleanly when not yet installed or game offline
+    const base = sampleState();
+    const uninstRoot = mountControl(
+      calls,
+      'zh',
+      sampleState({
+        connected: false,
+        install: { ...base.install, status: 'not_installed' },
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    const uninstBanner = uninstRoot.querySelector('.dl-onboard-banner') as HTMLElement;
+    expect(uninstBanner.hidden).toBe(false);
+    expect(uninstBanner.textContent).toContain('新手 3 步上手');
+
+    const readyRoot = mountControl(
+      calls,
+      'zh',
+      sampleState({
+        connected: false,
+        install: { ...base.install, status: 'installed' },
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    const readyBanner = readyRoot.querySelector('.dl-onboard-banner') as HTMLElement;
+    expect(readyBanner.hidden).toBe(false);
+    expect(readyBanner.textContent).toContain('Mod 已注入就绪');
 
     calls.length = 0;
     const browseBtn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent === 'Browse...')!;
