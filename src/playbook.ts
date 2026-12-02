@@ -384,7 +384,7 @@ export function patchPlaybookRevision(
 
 export function renderPlaybookMarkdown(record: PlaybookRecord): string {
   const lines: string[] = [];
-  lines.push(`# 《${record.levelTitle}》伴侣通关秘籍`);
+  lines.push(`# 《${record.levelTitle}》通关秘籍`);
   lines.push('');
   lines.push(
     `> 关卡键：\`${record.level}\` · 当前生效版本：**v${record.currentRevision}** · 总时长：${record.durationSec.toFixed(1)}s · 钻石：${record.totalDiamonds} · 复活点：${

@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
 
@@ -25,6 +28,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
         with:
@@ -38,17 +43,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build WebUI bundle
-        run: pnpm run build:webui
+      - name: Typecheck, test, and build WebUI
+        run: pnpm run verify
 
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Run tests
-        run: pnpm test
-
-      - name: Verify npm package contents
-        run: npm pack --dry-run
+      - name: Pack and verify npm tarball contents
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm-package"
+          tgz=$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/npm-package" | tail -n 1)
+          node scripts/check-release-package.mjs "$RUNNER_TEMP/npm-package/$tgz"
 
   native-mod:
     name: build-native-mod (windows-latest)
@@ -57,6 +60,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup MSVC x64 toolchain
         uses: ilammy/msvc-dev-cmd@v1

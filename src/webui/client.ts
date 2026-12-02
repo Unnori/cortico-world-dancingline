@@ -19,6 +19,20 @@ interface ActionResponse {
 
 type MainTabId = 'play' | 'playbook' | 'lines' | 'history';
 type LinesSubTabId = 'companion' | 'autopilot' | 'levels';
+type UnTone = 'lavender' | 'sakura' | 'mint' | 'sky' | 'amber' | 'slate';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
 
 const LINE_KEYS: Array<{
   key: 'greeting' | 'level_start' | 'upcoming_burst' | 'long_straight' | 'diamond_collected' | 'diamond_missed' | 'crown_collected' | 'crash';
@@ -40,7 +54,7 @@ const LINE_KEYS: Array<{
 const DEFAULT_PRESET_ENTRIES: LinePresetEntry[] = [
   {
     id: 'companion_neutral',
-    name: '元气伴侣',
+    name: '元气陪玩',
     nameEn: 'Vivid Companion',
     desc: '活泼陪伴风，多句随机抽取，覆盖节拍预警与收集节点。',
     descEn: 'Lively Chinese cue pool covering bursts, diamonds, crowns, and crashes.',
@@ -48,7 +62,7 @@ const DEFAULT_PRESET_ENTRIES: LinePresetEntry[] = [
   },
   {
     id: 'companion_en',
-    name: '英文伴侣',
+    name: '英文陪玩',
     nameEn: 'Vivid Companion (EN)',
     desc: '英文陪伴风多句随机池。',
     descEn: 'Lively English cue pool covering bursts, diamonds, crowns, and crashes.',
@@ -116,9 +130,21 @@ function normalizeClientPresetId(raw: string | undefined): string {
 const controlPanel = {
   mount(ctx: WebUiPanelContext): void {
     const ui = ctx.ui;
-    const isEn = ctx.language === 'en';
-    const root = ui.h('div', 'dl-panel');
+    const isEn = ctx.language !== 'zh' && ctx.language !== 'zh-Hant';
+    const root = ui.h('div', 'un-dl-root dl-panel');
     ctx.root.replaceChildren(root);
+
+    const makeUnPill = (text: string, tone: UnTone): HTMLSpanElement => {
+      const el = ui.h('span', 'un-dl-pill', text);
+      el.dataset.tone = tone;
+      return el;
+    };
+
+    const setUnPill = (el: HTMLSpanElement, text: string, tone: UnTone): void => {
+      el.textContent = text;
+      el.className = 'un-dl-pill';
+      el.dataset.tone = tone;
+    };
 
     let currentState: PanelSnapshot | null = null;
     let busy = false;
@@ -142,23 +168,29 @@ const controlPanel = {
     };
 
     // -----------------------------------------------------------------------
-    // 顶部常驻概览栏（状态灯 + 实时战况）
+    // 顶部常驻概览栏（手账票据卡：状态灯 + 纯内联轻 SVG 赛道进度 + 实时战况）
     // -----------------------------------------------------------------------
     const topStrip = ui.h('div', 'dl-top-strip');
     const topHead = ui.h('div', 'dl-top-head');
     const topTitle = ui.h('span', 'dl-top-title', isEn ? 'Live Session' : '实时状态');
     const badgeRow = ui.rowbar();
-    const installPill = ui.pill(isEn ? 'Checking...' : '检测中...', 'plain');
-    const connPill = ui.pill(isEn ? 'Offline' : '未连线', 'off');
-    const modePill = ui.pill(isEn ? 'Mode: Companion' : '陪玩模式', 'off');
-    const scriptPill = ui.pill(isEn ? 'Playbook: Idle' : '秘籍待生成', 'off');
+    const installPill = makeUnPill(isEn ? 'Checking...' : '检测中...', 'slate');
+    const connPill = makeUnPill(isEn ? 'Offline' : '未连线', 'slate');
+    const modePill = makeUnPill(isEn ? 'Mode: Companion' : '陪玩模式', 'sky');
+    const scriptPill = makeUnPill(isEn ? 'Playbook: Idle' : '秘籍待生成', 'slate');
     const runChip = ui.chip('', 'plain');
     runChip.hidden = true;
     badgeRow.append(installPill, connPill, modePill, scriptPill, runChip);
     topHead.append(topTitle, badgeRow);
 
+    const topDivider = ui.h('hr', 'un-dl-ticket-divider');
+    const trackBarWrap = ui.h('div', 'un-dl-track-bar');
+    const trackSvgHost = ui.h('div', 'un-dl-svg-wrap');
+    const trackMetaRow = ui.h('div', 'un-dl-track-meta un-dl-tabular');
+    trackBarWrap.append(trackSvgHost, trackMetaRow);
+
     const statsHost = ui.h('div', 'dl-stats-host');
-    topStrip.append(topHead, statsHost);
+    topStrip.append(topHead, topDivider, trackBarWrap, statsHost);
 
     // -----------------------------------------------------------------------
     // 4 栏标签页导航
@@ -209,7 +241,7 @@ const controlPanel = {
       'dl-onboard-banner',
       isEn
         ? 'Quick Start: 1. Close Dancing Line and confirm the game folder below. 2. Click Inject Mod to install cleanly. 3. Launch Dancing Line from Steam to connect automatically.'
-        : '新手 3 步上手：① 关闭《跳舞的线》并确认下方游戏路径正确；② 点击「一键注入 Mod」写入伴侣插件，随时可点「清空注入」完整还原；③ 从 Steam 启动游戏即可自动连线陪玩。',
+        : '新手 3 步上手：① 关闭《跳舞的线》并确认下方游戏路径正确；② 点击「一键注入 Mod」写入局内 Mod，随时可点「清空注入」完整还原；③ 从 Steam 启动游戏即可自动连线陪玩。',
     );
 
     const pathInput = ui.input({
@@ -287,7 +319,7 @@ const controlPanel = {
 
     const spriteBox = ui.h('div', 'dl-sprite-box');
     const spriteRow = ui.rowbar();
-    const spriteProtectPill = ui.pill(isEn ? 'Bundled Sprites' : '默认立绘', 'plain');
+    const spriteProtectPill = makeUnPill(isEn ? 'Bundled Sprites' : '默认立绘', 'slate');
     spriteRow.append(spriteProtectPill);
     const spriteChips = ui.rowbar();
     const spriteHelp = ui.h(
@@ -314,14 +346,14 @@ const controlPanel = {
     const compCard = ui.h('div', 'dl-mode-card is-selected');
     const compHead = ui.h('div', 'dl-mode-card-head');
     const compTitle = ui.h('span', 'dl-mode-card-title', isEn ? '🎮 Companion Mode' : '🎮 陪玩模式');
-    const compBadge = ui.pill(isEn ? 'Active' : '✓ 当前', 'on');
+    const compBadge = makeUnPill(isEn ? 'Active' : '✓ 当前', 'mint');
     compHead.append(compTitle, compBadge);
     const compDesc = ui.h(
       'div',
       'dl-mode-card-desc',
       isEn
-        ? 'You control every tap; the companion watches from the corner and calls cues.'
-        : '玩家亲自操作，伴侣在角落陪跑并播报节点，不接管控制。',
+        ? 'You control every tap; the desktop pet watches from the corner and calls cues.'
+        : '由你亲自操作，桌宠在角落陪跑并播报节点，不接管控制。',
     );
     const companionModeBtn = ui.button(isEn ? 'Switch to Companion' : '切换为陪玩模式', {
       onClick: () => {
@@ -332,9 +364,9 @@ const controlPanel = {
 
     const apCard = ui.h('div', 'dl-mode-card is-ap');
     const apHead = ui.h('div', 'dl-mode-card-head');
-    const apTitle = ui.h('span', 'dl-mode-card-title', isEn ? '🤖 Autopilot' : '🤖 伴侣代玩');
-    const apExpPill = ui.pill(isEn ? 'Beta' : 'Beta · 实验性', 'plain');
-    const apBadge = ui.pill(isEn ? 'Active' : '✓ 当前', 'on');
+    const apTitle = ui.h('span', 'dl-mode-card-title', isEn ? '🤖 Autopilot' : '🤖 桌宠代玩');
+    const apExpPill = makeUnPill(isEn ? 'Beta' : 'Beta · 实验性', 'amber');
+    const apBadge = makeUnPill(isEn ? 'Active' : '✓ 当前', 'lavender');
     apBadge.hidden = true;
     const apBadgeWrap = ui.rowbar();
     apBadgeWrap.append(apExpPill, apBadge);
@@ -346,7 +378,7 @@ const controlPanel = {
         ? 'Strictly follows official Guide Path to draft & run a Playbook (writes saves; fine-tunes drift only, never explores new routes). Off-guide diamonds (The Plains), alternate endings (The War), and broken official guides (The Desert) are unsupported.'
         : '严格读取官方内置引导线生成秘籍并代打，会正常写入存档；仅在偏航时微调拍点，不自主探索新路线。引导线外钻石（如《田野》）、多结局支线（如《战殇》）及官方引导异常关（如《沙漠》）无法覆盖。',
     );
-    const autopilotModeBtn = ui.button(isEn ? 'Switch to Autopilot' : '切换为伴侣代玩', {
+    const autopilotModeBtn = ui.button(isEn ? 'Switch to Autopilot' : '切换为桌宠代玩', {
       variant: 'danger',
       onClick: () => {
         void onSelectPlayMode('autopilot');
@@ -357,8 +389,8 @@ const controlPanel = {
     modeGrid.append(compCard, apCard);
 
     const modeStatusBar = ui.rowbar();
-    const modeLockPill = ui.pill(isEn ? 'Switchable' : '🔓 可切换', 'on');
-    const retryCountPill = ui.pill(isEn ? 'Retries 0/5' : '连败计数 0/5', 'plain');
+    const modeLockPill = makeUnPill(isEn ? 'Switchable' : '🔓 可切换', 'mint');
+    const retryCountPill = makeUnPill(isEn ? 'Retries 0/5' : '连败计数 0/5', 'slate');
     modeStatusBar.append(modeLockPill, retryCountPill);
 
     const modeAdvDetails = ui.h('details', 'dl-secondary-box');
@@ -523,7 +555,7 @@ const controlPanel = {
         if (lvl) void loadPlaybook(lvl);
       },
     });
-    const pbMetaPill = ui.pill(isEn ? 'Idle' : '暂无秘籍', 'plain');
+    const pbMetaPill = makeUnPill(isEn ? 'Idle' : '暂无秘籍', 'slate');
     pbToolbar.append(pbSelect, pbLoadBtn, pbMetaPill);
 
     const pbRevBar = ui.rowbar();
@@ -557,8 +589,8 @@ const controlPanel = {
         void onApplyPreset();
       },
     });
-    const presetTypePill = ui.pill(isEn ? 'System' : '系统预设', 'plain');
-    const dirtyPill = ui.pill(isEn ? 'Unsaved Edits' : '有未保存修改', 'plain');
+    const presetTypePill = makeUnPill(isEn ? 'System' : '系统预设', 'sky');
+    const dirtyPill = makeUnPill(isEn ? 'Unsaved Edits' : '有未保存修改', 'amber');
     dirtyPill.hidden = true;
     presetRow.append(presetSelect, applyPresetBtn, presetTypePill, dirtyPill);
 
@@ -605,7 +637,7 @@ const controlPanel = {
     const aiPromptInput = ui.input({
       placeholder: isEn
         ? 'Style prompt for AI cue generation...'
-        : '台词风格要求，由伴侣 AI 生成并写入...',
+        : '台词风格要求，由桌宠 AI 生成并写入...',
     });
     const aiGenBtn = ui.button(isEn ? '✨ Ask AI to Generate Lines' : '✨ AI 生成整套台词', {
       variant: 'primary',
@@ -720,7 +752,7 @@ const controlPanel = {
     tabPanels.get('lines')!.append(linesSheet.el);
 
     // -----------------------------------------------------------------------
-    // Tab 4: 战绩与歌单（区分玩家手操 vs 伴侣代打记录）
+    // Tab 4: 战绩与歌单（区分玩家手操 vs 桌宠代打记录）
     // -----------------------------------------------------------------------
     const historySheet = ui.sheet({
       title: isEn ? 'History & Catalog' : '战绩与歌单',
@@ -729,7 +761,7 @@ const controlPanel = {
     const histFilterMeta: Array<{ id: 'all' | 'companion' | 'autopilot'; zh: string; en: string }> = [
       { id: 'all', zh: '全部战绩', en: 'All Records' },
       { id: 'companion', zh: '🎮 玩家手操', en: '🎮 Manual' },
-      { id: 'autopilot', zh: '🤖 伴侣代打', en: '🤖 Autopilot' },
+      { id: 'autopilot', zh: '🤖 桌宠代打', en: '🤖 Autopilot' },
     ];
     const histFilterBtns = new Map<'all' | 'companion' | 'autopilot', HTMLButtonElement>();
     for (const fm of histFilterMeta) {
@@ -874,10 +906,11 @@ const controlPanel = {
       const selected = cachedPresets.find((p) => p.id === presetSelect.value) ?? cachedPresets[0];
       const isBuiltin = selected ? selected.builtin : true;
       presetDescLine.textContent = selected ? (isEn ? (selected.descEn ?? selected.desc) : selected.desc) : '';
-      presetTypePill.textContent = isBuiltin
-        ? (isEn ? 'System' : '系统预设')
-        : (isEn ? 'Custom' : '自制预设');
-      presetTypePill.className = `pill ${isBuiltin ? '' : 'on'}`.trim();
+      setUnPill(
+        presetTypePill,
+        isBuiltin ? (isEn ? 'System' : '系统预设') : (isEn ? 'Custom' : '自制预设'),
+        isBuiltin ? 'sky' : 'mint',
+      );
       updateCustomBtn.disabled = busy || isBuiltin;
       deletePresetBtn.disabled = busy || isBuiltin;
       if (!isBuiltin && selected && document.activeElement !== customNameInput) {
@@ -888,17 +921,16 @@ const controlPanel = {
     }
 
     function renderInstall(install: InstallStatus, connected = Boolean(currentState?.connected)): void {
-      const labelMap: Record<InstallStatus['status'], { zh: string; en: string; tone: 'on' | 'off' | 'plain' }> = {
-        installed: { zh: `已注入 v${install.installedVersion ?? install.bundledVersion}`, en: `Installed v${install.installedVersion ?? install.bundledVersion}`, tone: 'on' },
-        outdated: { zh: `可更新 v${install.bundledVersion}`, en: `Update v${install.bundledVersion}`, tone: 'plain' },
-        foreign_hid: { zh: '第三方 hid.dll', en: 'Foreign hid.dll', tone: 'plain' },
-        not_installed: { zh: '未注入', en: 'Not Installed', tone: 'off' },
-        invalid_game_dir: { zh: '目录无效', en: 'Invalid Directory', tone: 'off' },
-        no_game_dir: { zh: '未检测到游戏', en: 'Game Not Found', tone: 'off' },
+      const labelMap: Record<InstallStatus['status'], { zh: string; en: string; tone: UnTone }> = {
+        installed: { zh: `已注入 v${install.installedVersion ?? install.bundledVersion}`, en: `Installed v${install.installedVersion ?? install.bundledVersion}`, tone: 'mint' },
+        outdated: { zh: `可更新 v${install.bundledVersion}`, en: `Update v${install.bundledVersion}`, tone: 'amber' },
+        foreign_hid: { zh: '第三方 hid.dll', en: 'Foreign hid.dll', tone: 'amber' },
+        not_installed: { zh: '未注入', en: 'Not Installed', tone: 'slate' },
+        invalid_game_dir: { zh: '目录无效', en: 'Invalid Directory', tone: 'sakura' },
+        no_game_dir: { zh: '未检测到游戏', en: 'Game Not Found', tone: 'slate' },
       };
       const meta = labelMap[install.status];
-      installPill.textContent = isEn ? meta.en : meta.zh;
-      installPill.className = `pill ${meta.tone === 'on' ? 'on' : meta.tone === 'off' ? 'off' : ''}`.trim();
+      setUnPill(installPill, isEn ? meta.en : meta.zh, meta.tone);
 
       if (install.gameRunning) {
         runChip.hidden = false;
@@ -919,11 +951,11 @@ const controlPanel = {
       } else if (install.status === 'installed' && !connected) {
         onboardBanner.textContent = isEn
           ? 'Mod injected! Launch Dancing Line from Steam to connect automatically; switch modes below or customize sprites and lines in the tabs above.'
-          : 'Mod 已注入就绪！从 Steam 启动《跳舞的线》即可自动连线；进关后伴侣会在角落陪玩，可在下方切换陪玩/代打，或在上方页签调整立绘与台词。';
+          : 'Mod 已注入就绪！从 Steam 启动《跳舞的线》即可自动连线；进关后桌宠会在角落陪玩，可在下方切换陪玩/代打，或在上方页签调整立绘与台词。';
       } else if (install.status === 'not_installed' || install.status === 'no_game_dir' || install.status === 'invalid_game_dir' || install.status === 'foreign_hid') {
         onboardBanner.textContent = isEn
           ? 'Quick Start: 1. Close Dancing Line and confirm the game folder below. 2. Click Inject Mod to install cleanly. 3. Launch Dancing Line from Steam to connect automatically.'
-          : '新手 3 步上手：① 关闭《跳舞的线》并确认下方游戏路径正确；② 点击「一键注入 Mod」写入伴侣插件，随时可点「清空注入」完整还原；③ 从 Steam 启动游戏即可自动连线陪玩。';
+          : '新手 3 步上手：① 关闭《跳舞的线》并确认下方游戏路径正确；② 点击「一键注入 Mod」写入局内 Mod，随时可点「清空注入」完整还原；③ 从 Steam 启动游戏即可自动连线陪玩。';
       }
 
       injectBtn.textContent =
@@ -938,10 +970,13 @@ const controlPanel = {
       uninstallBtn.disabled = busy || !install.gameDir || install.status === 'not_installed' || install.status === 'invalid_game_dir' || install.status === 'no_game_dir';
 
       const customProtected = Boolean(install.customSpritesProtected);
-      spriteProtectPill.textContent = customProtected
-        ? (isEn ? 'Custom Sprites Protected' : '🛡️ 已保护自制立绘')
-        : (isEn ? 'Bundled Sprites Active' : '默认立绘');
-      spriteProtectPill.className = `pill ${customProtected ? 'on' : ''}`.trim();
+      setUnPill(
+        spriteProtectPill,
+        customProtected
+          ? (isEn ? 'Custom Sprites Protected' : '🛡️ 已保护自制立绘')
+          : (isEn ? 'Bundled Sprites Active' : '默认立绘'),
+        customProtected ? 'mint' : 'slate',
+      );
       spriteChips.replaceChildren();
       for (const slot of install.spriteFilesStatus ?? []) {
         const label = slot.name.replace(/^expressions\//, '');
@@ -951,7 +986,128 @@ const controlPanel = {
       }
     }
 
+    function renderTrackSvg(state: PanelSnapshot): void {
+      const g = state.game;
+      const inLevel = Boolean(g?.in_level);
+      const pct = inLevel ? Math.max(0, Math.min(100, Number(g?.percent ?? 0))) : 0;
+      const diamonds = inLevel ? Math.max(0, Number(g?.diamonds ?? 0)) : 0;
+      const totalDiamonds = inLevel ? Math.max(0, Number(g?.total_diamonds ?? 10)) : 10;
+      const crowns = inLevel ? Math.max(0, Math.min(3, Number(g?.crowns ?? 0))) : 0;
+      const isAp = (state.autopilot?.effectiveMode ?? g?.play_mode) === 'autopilot';
+
+      const svg = svgEl('svg', {
+        viewBox: '0 0 420 20',
+        width: '420',
+        height: '20',
+        role: 'img',
+        'aria-label': inLevel
+          ? `${g?.level_title || g?.level} ${pct}%`
+          : (isEn ? 'Idle track meter' : '待机赛道进度条'),
+      });
+
+      const railX = 2;
+      const railY = 6;
+      const railW = 248;
+      const railH = 8;
+
+      // Track rail background
+      svg.append(
+        svgEl('rect', {
+          x: railX,
+          y: railY,
+          width: railW,
+          height: railH,
+          rx: 4,
+          fill: 'var(--sheet-3, #e6e7e6)',
+        }),
+      );
+
+      // Filled progress segment
+      if (pct > 0) {
+        svg.append(
+          svgEl('rect', {
+            x: railX,
+            y: railY,
+            width: Math.max(6, Math.round((railW * pct) / 100)),
+            height: railH,
+            rx: 4,
+            fill: isAp ? 'var(--un-dl-lavender-dot)' : 'var(--un-dl-mint-dot)',
+          }),
+        );
+      }
+
+      // 25% / 50% / 75% subtle tick dividers
+      for (const mark of [0.25, 0.5, 0.75]) {
+        const mx = railX + Math.round(railW * mark);
+        svg.append(
+          svgEl('line', {
+            x1: mx,
+            y1: railY,
+            x2: mx,
+            y2: railY + railH,
+            stroke: 'var(--sheet, #fbfbfb)',
+            'stroke-width': 1.2,
+            opacity: 0.75,
+          }),
+        );
+      }
+
+      // Diamond pips (up to 10)
+      const shownDiamonds = Math.min(10, Math.max(totalDiamonds, 10));
+      const dStartX = 264;
+      for (let i = 0; i < shownDiamonds; i += 1) {
+        const cx = dStartX + i * 10;
+        const filled = inLevel && i < diamonds;
+        svg.append(
+          svgEl('rect', {
+            x: cx - 3,
+            y: 7,
+            width: 6,
+            height: 6,
+            rx: 1,
+            transform: `rotate(45 ${cx} 10)`,
+            fill: filled ? 'var(--un-dl-sky-dot)' : 'var(--line-2, #d0d2d0)',
+            opacity: filled ? 1 : 0.55,
+          }),
+        );
+      }
+
+      // 3 Crown pips
+      const cStartX = 376;
+      for (let i = 0; i < 3; i += 1) {
+        const cx = cStartX + i * 15;
+        const filled = inLevel && i < crowns;
+        svg.append(
+          svgEl('polygon', {
+            points: `${cx - 5},14 ${cx - 5},7 ${cx - 2},10 ${cx},6 ${cx + 2},10 ${cx + 5},7 ${cx + 5},14`,
+            fill: filled ? 'var(--un-dl-amber-dot)' : 'var(--line-2, #d0d2d0)',
+            opacity: filled ? 1 : 0.55,
+          }),
+        );
+      }
+
+      trackSvgHost.replaceChildren(svg);
+
+      const leftText = inLevel
+        ? (isEn
+          ? `${g?.level_title || g?.level} · ${pct}%`
+          : `《${g?.level_title || g?.level}》 · ${pct}%`)
+        : state.connected
+          ? (isEn ? 'Ready at level select' : '已连线 · 位于选关界面')
+          : (isEn ? 'Waiting for Dancing Line' : '待机 · 启动游戏后实时显示进度');
+      const rightText = inLevel
+        ? (isEn
+          ? `Diamonds ${diamonds}/${totalDiamonds || 10} · Crowns ${crowns}/3`
+          : `钻石 ${diamonds}/${totalDiamonds || 10} · 皇冠 ${crowns}/3`)
+        : (isEn ? 'Track · Diamonds · Crowns' : '进度 · 钻石 · 皇冠');
+      trackMetaRow.replaceChildren(
+        ui.h('span', '', leftText),
+        ui.h('span', '', rightText),
+      );
+    }
+
     function renderStats(state: PanelSnapshot): void {
+      renderTrackSvg(state);
       const g = state.game;
       const s = state.session;
       const revives = s?.revives ?? g?.revives ?? 0;
@@ -981,7 +1137,7 @@ const controlPanel = {
         {
           k: isEn ? 'Play Mode' : '游玩模式',
           v: (state.autopilot?.effectiveMode ?? g?.play_mode) === 'autopilot'
-            ? (isEn ? 'Autopilot' : '伴侣代玩')
+            ? (isEn ? 'Autopilot' : '桌宠代玩')
             : (isEn ? 'Companion' : '陪玩手操'),
           accent: (state.autopilot?.effectiveMode ?? g?.play_mode) === 'autopilot',
         },
@@ -1003,7 +1159,7 @@ const controlPanel = {
         const dText = h.totalDiamonds > 0 ? `${h.bestDiamonds} / ${h.totalDiamonds}` : `${h.bestDiamonds}`;
         const crashText = h.lastCrashPercents.length > 0 ? h.lastCrashPercents.map((p) => `${p}%`).join('、') : '—';
         const modeText = h.playMode === 'autopilot'
-          ? (isEn ? '🤖 Autopilot' : '🤖 伴侣代打')
+          ? (isEn ? '🤖 Autopilot' : '🤖 桌宠代打')
           : (isEn ? '🎮 Manual' : '🎮 玩家手操');
         historyTable.addRow([
           h.levelTitle || h.level,
@@ -1097,12 +1253,11 @@ const controlPanel = {
       pbTimelineBox.replaceChildren();
 
       if (!record || record.revisions.length === 0) {
-        pbMetaPill.textContent = isEn ? 'No Playbook Selected' : '尚未选择 / 生成秘籍';
-        pbMetaPill.className = 'pill off';
+        setUnPill(pbMetaPill, isEn ? 'No Playbook Selected' : '尚未选择 / 生成秘籍', 'slate');
         if (curSelected && (!viewedPlaybook || viewedPlaybook.level !== curSelected)) {
           void loadPlaybook(curSelected);
         }
-        pbTimelineBox.append(ui.h('div', 'dl-pb-empty', isEn ? 'Enter a level in Autopilot (or pick one above) to inspect its timeline & mistake trail.' : '在伴侣代玩模式下进入关卡后，写好的 [时间 -> 动作] 通关秘籍与改错红叉留痕会展示在此。'));
+        pbTimelineBox.append(ui.h('div', 'dl-pb-empty', isEn ? 'Enter a level in Autopilot (or pick one above) to inspect its timeline & mistake trail.' : '在桌宠代玩模式下进入关卡后，写好的 [时间 -> 动作] 通关秘籍与改错红叉留痕会展示在此。'));
         return;
       }
 
@@ -1112,14 +1267,17 @@ const controlPanel = {
           : record.currentRevision;
       const rev = record.revisions.find((r) => r.revision === targetRevNum) ?? record.revisions[record.revisions.length - 1]!;
 
-      pbMetaPill.textContent = isEn
-        ? (record.clearedWithRevision
-          ? `🏆 ${record.levelTitle} v${record.currentRevision} · Cleared`
-          : `${record.levelTitle} v${record.currentRevision} · ${record.mistakes.length} mistake(s)`)
-        : (record.clearedWithRevision
-          ? `🏆 《${record.levelTitle}》v${record.currentRevision} · 已通关`
-          : `《${record.levelTitle}》v${record.currentRevision} · ${record.mistakes.length} 条失误`);
-      pbMetaPill.className = `pill ${record.clearedWithRevision ? 'on' : 'plain'}`;
+      setUnPill(
+        pbMetaPill,
+        isEn
+          ? (record.clearedWithRevision
+            ? `🏆 ${record.levelTitle} v${record.currentRevision} · Cleared`
+            : `${record.levelTitle} v${record.currentRevision} · ${record.mistakes.length} mistake(s)`)
+          : (record.clearedWithRevision
+            ? `🏆 《${record.levelTitle}》v${record.currentRevision} · 已通关`
+            : `《${record.levelTitle}》v${record.currentRevision} · ${record.mistakes.length} 条失误`),
+        record.clearedWithRevision ? 'mint' : 'lavender',
+      );
 
       for (const r of [...record.revisions].reverse()) {
         const isCur = r.revision === rev.revision;
@@ -1250,20 +1408,22 @@ const controlPanel = {
         continuousClearsInSession: 0,
       };
       const isAp = ap.effectiveMode === 'autopilot';
-      modePill.textContent = isAp
-        ? (isEn ? 'Mode: Autopilot' : '伴侣代玩')
-        : (isEn ? 'Mode: Companion' : '陪玩模式');
-      modePill.className = `pill ${isAp ? 'on' : ''}`.trim();
+      setUnPill(
+        modePill,
+        isAp ? (isEn ? 'Mode: Autopilot' : '桌宠代玩') : (isEn ? 'Mode: Companion' : '陪玩模式'),
+        isAp ? 'lavender' : 'sky',
+      );
 
       compCard.classList.toggle('is-selected', !isAp);
       apCard.classList.toggle('is-selected', isAp);
       compBadge.hidden = isAp;
       apBadge.hidden = !isAp;
 
-      modeLockPill.textContent = ap.modeLocked
-        ? (isEn ? 'Locked in run' : '🔒 奔跑中已锁定')
-        : (isEn ? 'Switchable' : '🔓 可切换');
-      modeLockPill.className = `pill ${ap.modeLocked ? 'off' : 'on'}`.trim();
+      setUnPill(
+        modeLockPill,
+        ap.modeLocked ? (isEn ? 'Locked in run' : '🔒 奔跑中已锁定') : (isEn ? 'Switchable' : '🔓 可切换'),
+        ap.modeLocked ? 'sakura' : 'mint',
+      );
 
       riskBox.open = !ap.riskAccepted;
       companionModeBtn.disabled = busy || ap.modeLocked || !isAp;
@@ -1273,7 +1433,7 @@ const controlPanel = {
         : (isEn ? 'Switch to Companion' : '切换为陪玩模式');
       autopilotModeBtn.textContent = isAp
         ? (isEn ? 'Active' : '当前模式')
-        : (isEn ? 'Switch to Autopilot' : '切换为伴侣代玩');
+        : (isEn ? 'Switch to Autopilot' : '切换为桌宠代玩');
 
       followHeadToggle.chk.checked = ap.followHead;
       dynamicFxToggle.chk.checked = ap.dynamicFx;
@@ -1287,26 +1447,35 @@ const controlPanel = {
       if (document.activeElement !== maxRetriesInput) {
         maxRetriesInput.value = String(ap.maxRetries);
       }
-      scriptPill.textContent = ap.waitingScript
-        ? (isEn ? 'Writing Playbook...' : '⏳ 秘籍编写中')
-        : ap.scriptReady
-          ? (isEn ? `Playbook v${ap.scriptRevision}` : `📜 秘籍 v${ap.scriptRevision}`)
-          : (isEn ? 'Playbook Idle' : '秘籍待生成');
-      scriptPill.className = `pill ${ap.scriptReady ? 'on' : ap.waitingScript ? 'plain' : 'off'}`;
-      retryCountPill.textContent = isEn
-        ? `Retries ${ap.consecutiveAutoRetries}/${ap.maxRetries}`
-        : `连败计数 ${ap.consecutiveAutoRetries}/${ap.maxRetries}`;
-      retryCountPill.className = `pill ${ap.consecutiveAutoRetries > ap.maxRetries ? 'off' : 'plain'}`;
+      setUnPill(
+        scriptPill,
+        ap.waitingScript
+          ? (isEn ? 'Writing Playbook...' : '⏳ 秘籍编写中')
+          : ap.scriptReady
+            ? (isEn ? `Playbook v${ap.scriptRevision}` : `📜 秘籍 v${ap.scriptRevision}`)
+            : (isEn ? 'Playbook Idle' : '秘籍待生成'),
+        ap.scriptReady ? 'mint' : ap.waitingScript ? 'amber' : 'slate',
+      );
+      setUnPill(
+        retryCountPill,
+        isEn
+          ? `Retries ${ap.consecutiveAutoRetries}/${ap.maxRetries}`
+          : `连败计数 ${ap.consecutiveAutoRetries}/${ap.maxRetries}`,
+        ap.consecutiveAutoRetries > ap.maxRetries ? 'sakura' : ap.consecutiveAutoRetries > 0 ? 'amber' : 'slate',
+      );
     }
 
     function applySnapshot(state: PanelSnapshot): void {
       currentState = state;
       renderInstall(state.install, state.connected);
       renderModeControls(state);
-      connPill.textContent = state.connected
-        ? (isEn ? `Online v${state.modVersion ?? '?'}` : `已连线 v${state.modVersion ?? '?'}`)
-        : (isEn ? 'Offline' : '未连线');
-      connPill.className = `pill ${state.connected ? 'on' : 'off'}`;
+      setUnPill(
+        connPill,
+        state.connected
+          ? (isEn ? `Online v${state.modVersion ?? '?'}` : `已连线 v${state.modVersion ?? '?'}`)
+          : (isEn ? 'Offline' : '未连线'),
+        state.connected ? 'mint' : 'slate',
+      );
 
       sayBtn.disabled = busy || !state.connected;
       // Never gray out AI line generation when World is active: event-push wakes the main pet seamlessly
@@ -1357,6 +1526,7 @@ const controlPanel = {
       );
       try {
         const res = (await ctx.invoke(method, args)) as ActionResponse;
+        if (ctx.signal.aborted) return null;
         if (res?.state) applySnapshot(res.state);
         if (typeof res?.message === 'string') {
           setMsg(targetMsg, res.message, !res.ok);
@@ -1365,6 +1535,7 @@ const controlPanel = {
         void ctx.refresh();
         return res;
       } catch (err) {
+        if (ctx.signal.aborted) return null;
         const msg = err instanceof Error ? err.message : String(err);
         setMsg(targetMsg, msg, true);
         ui.toast(msg, 'bad');
@@ -1372,8 +1543,8 @@ const controlPanel = {
       } finally {
         lock.dispose();
         busy = false;
-        if (currentState) {
-          renderInstall(currentState.install);
+        if (!ctx.signal.aborted && currentState) {
+          renderInstall(currentState.install, currentState.connected);
           renderModeControls(currentState);
           syncPresetActionStates();
         }
@@ -1385,13 +1556,13 @@ const controlPanel = {
       let acceptRisk = riskAlreadyAccepted;
       if (targetMode === 'autopilot') {
         const confirmed = await ui.confirm({
-          title: isEn ? 'Enable Autopilot?' : '启用伴侣代玩？',
+          title: isEn ? 'Enable Autopilot?' : '启用桌宠代玩？',
           body: isEn
             ? 'Autopilot writes clears, diamonds, and crowns directly to your local and Steam saves, and locks manual turns during active runs. Proceed?'
             : '该模式会直接写入本地与 Steam 存档，存在一定作弊性质；曲目奔跑期间将锁定模式并禁用手操。确认切换吗？',
           danger: true,
         });
-        if (!confirmed) return;
+        if (ctx.signal.aborted || !confirmed) return;
         acceptRisk = true;
       }
       await runAction('setPlayMode', [targetMode, acceptRisk], modeMsg);
@@ -1403,10 +1574,10 @@ const controlPanel = {
         title: isEn ? 'Select Dancing Line Folder' : '选择游戏安装目录',
         currentPath: pathInput.value.trim() || currentState?.install.gameDir || undefined,
       });
-      if (!picked) return;
+      if (ctx.signal.aborted || !picked) return;
       pathInput.value = picked;
       await runAction('setGameDir', [picked]);
-      if (ctx.setConfig) {
+      if (!ctx.signal.aborted && ctx.setConfig) {
         void ctx.setConfig('world:dancingline', { 'worlds.dancingline.gameDir': picked }).catch(() => undefined);
       }
     }
@@ -1414,6 +1585,7 @@ const controlPanel = {
     async function loadPlaybook(levelKey: string): Promise<void> {
       try {
         const res = (await ctx.invoke('getPlaybook', [levelKey])) as { ok?: boolean; playbook?: PlaybookRecord | null };
+        if (ctx.signal.aborted) return;
         if (res?.ok && res.playbook) {
           viewedPlaybook = res.playbook;
           if (currentState) renderPlaybookViewer(currentState);
@@ -1431,7 +1603,7 @@ const controlPanel = {
           : '将会覆盖 dl_companion/sprites/ 下的自定义 companion.png 与 expressions/*.png。',
         danger: true,
       });
-      if (!confirmed) return;
+      if (ctx.signal.aborted || !confirmed) return;
       await runAction('restoreBundledSprites', []);
     }
 
@@ -1440,10 +1612,11 @@ const controlPanel = {
         const confirmed = await ui.confirm({
           title: isEn ? 'Unlock continuous autopilot?' : '开启连续推关？',
           body: isEn
-            ? 'Allows the companion to continue playing subsequent levels after a clear without waiting for a manual stop.'
-            : '解除单关通关停手限制后，伴侣将在通关后继续推进后续关卡并消耗更多 Token。确认开启吗？',
+            ? 'Allows the desktop pet to continue playing subsequent levels after a clear without waiting for a manual stop.'
+            : '解除单关通关停手限制后，桌宠将在通关后继续推进后续关卡并消耗更多 Token。确认开启吗？',
           danger: true,
         });
+        if (ctx.signal.aborted) return;
         if (!confirmed) {
           allowContinuousToggle.chk.checked = false;
           return;
@@ -1454,13 +1627,13 @@ const controlPanel = {
 
     async function onConfirmUninstall(): Promise<void> {
       const confirmed = await ui.confirm({
-        title: isEn ? 'Uninstall companion Mod?' : '卸载伴侣 Mod？',
+        title: isEn ? 'Uninstall overlay Mod?' : '卸载局内 Mod？',
         body: isEn
           ? 'Removes hid.dll and managed files in dl_companion/, restores any backed-up hid.dll, and keeps custom PNGs.'
           : '将移除 hid.dll 与管理文件，还原原有 hid.dll 备份，并保留自制 PNG 立绘。',
         danger: true,
       });
-      if (!confirmed) return;
+      if (ctx.signal.aborted || !confirmed) return;
       await runAction('uninstall', []);
     }
 
@@ -1472,14 +1645,14 @@ const controlPanel = {
         return;
       }
       const res = await runAction('testSay', [text, sayMood.value], sayMsg);
-      if (res?.ok) sayInput.value = '';
+      if (!ctx.signal.aborted && res?.ok) sayInput.value = '';
     }
 
     async function onApplyPreset(): Promise<void> {
       const preset = presetSelect.value || 'companion_neutral';
       dirtyLines = false;
       const res = await runAction('applyPreset', [preset], linesMsg);
-      if (res?.ok && res.state) syncLineEditors(res.state.lines);
+      if (!ctx.signal.aborted && res?.ok && res.state) syncLineEditors(res.state.lines);
     }
 
     async function onSaveCustomPreset(updateCurrent: boolean): Promise<void> {
@@ -1501,7 +1674,7 @@ const controlPanel = {
         : { name, lines: bank };
       dirtyLines = false;
       const res = await runAction('saveCustomPreset', [payload], linesMsg);
-      if (res?.ok && res.state) {
+      if (!ctx.signal.aborted && res?.ok && res.state) {
         syncLineEditors(res.state.lines);
         if (res.presetId) presetSelect.value = res.presetId;
         syncPresetActionStates();
@@ -1519,17 +1692,17 @@ const controlPanel = {
         body: isEn ? 'This custom preset will be removed permanently.' : '删除后不可恢复，系统预设不受影响。',
         danger: true,
       });
-      if (!confirmed) return;
+      if (ctx.signal.aborted || !confirmed) return;
       dirtyLines = false;
       const res = await runAction('deleteCustomPreset', [selected.id], linesMsg);
-      if (res?.ok && res.state) syncLineEditors(res.state.lines);
+      if (!ctx.signal.aborted && res?.ok && res.state) syncLineEditors(res.state.lines);
     }
 
     async function onGenerateAi(): Promise<void> {
       dirtyLines = false;
       const saveAsName = customNameInput.value.trim();
       const res = await runAction('generateAiLines', [aiPromptInput.value.trim(), saveAsName], linesMsg);
-      if (res?.ok && res.mode === 'inline' && res.state) {
+      if (!ctx.signal.aborted && res?.ok && res.mode === 'inline' && res.state) {
         syncLineEditors(res.state.lines);
       }
     }
@@ -1538,7 +1711,7 @@ const controlPanel = {
       const bank = readLineEditorsToBank();
       if (!bank) return;
       const res = await runAction('saveLines', [bank], linesMsg);
-      if (res?.ok && res.state) syncLineEditors(res.state.lines);
+      if (!ctx.signal.aborted && res?.ok && res.state) syncLineEditors(res.state.lines);
     }
 
     // Stream live updates & initial fetch

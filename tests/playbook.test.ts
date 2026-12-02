@@ -93,7 +93,7 @@ describe('PlaybookStore & mistake trail renderer', () => {
     const mdPath = store.listSummaries()[0]!.filePath!;
     expect(existsSync(mdPath)).toBe(true);
     const mdText = readFileSync(mdPath, 'utf8');
-    expect(mdText).toContain('《地球 Color Remix》伴侣通关秘籍');
+    expect(mdText).toContain('《地球 Color Remix》通关秘籍');
     expect(mdText).toContain('存档点 #1（Revive 重回轴点 @ 52.29s）');
     expect(mdText).toContain('21.50s → 21.36s');
     expect(mdText).toContain('~~[21.50s] Tap');

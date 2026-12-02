@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { pick, type Language } from 'cortico/core/language.ts';
 import type {
   BuiltinLinePresetId,
   CustomLinePreset,
@@ -20,7 +21,7 @@ export interface PresetMeta extends LinePresetEntry {
 export const LINE_PRESET_LIST: readonly PresetMeta[] = [
   {
     id: 'companion_neutral',
-    name: '元气伴侣',
+    name: '元气陪玩',
     desc: '活泼陪伴风，多句随机抽取，覆盖节拍预警与收集节点。',
     nameEn: 'Vivid Companion',
     descEn: 'Lively Chinese cue pool covering bursts, diamonds, crowns, and crashes.',
@@ -28,7 +29,7 @@ export const LINE_PRESET_LIST: readonly PresetMeta[] = [
   },
   {
     id: 'companion_en',
-    name: '英文伴侣',
+    name: '英文陪玩',
     desc: '英文陪伴风多句随机池。',
     nameEn: 'Vivid Companion (EN)',
     descEn: 'Lively English cue pool covering bursts, diamonds, crowns, and crashes.',
@@ -73,7 +74,7 @@ const BUILTIN_PRESET_IDS = new Set<string>(LINE_PRESET_LIST.map((p) => p.id));
 const COMPANION_NEUTRAL_PRESET: LineBank = {
   default: {
     greeting: [
-      '伴侣已就位！今天准备跟着哪首曲子出发？',
+      '就位完毕！今天准备跟着哪首曲子出发？',
       '随时可以开跑，我在角落陪你听节拍！',
       '角落陪玩模式启动完毕，挑首喜欢的歌吧～',
       '耳朵已经竖起来啦，今天也要稳稳冲线！',
@@ -387,7 +388,7 @@ const CHILL_PRESET: LineBank = {
 
 const MINIMAL_PRESET: LineBank = {
   default: {
-    greeting: ['伴侣就绪。', '已连接，随时开始。'],
+    greeting: ['已就位。', '已连接，随时开始。'],
     level_start: [],
     upcoming_burst: ['前方连点预警！', '密拍连击接近。'],
     long_straight: [],
@@ -397,7 +398,7 @@ const MINIMAL_PRESET: LineBank = {
     crash: [],
   },
   autopilot: {
-    level_start: ['伴侣接管开跑', '自动跑图开始'],
+    level_start: ['引导线代玩启动', '自动跑图开始'],
     upcoming_burst: ['连点转向中', '密拍执行中'],
     long_straight: [],
     diamond_collected: [],
@@ -570,13 +571,12 @@ export function resolvePresetLines(preset: LinePresetId, customPresets: CustomLi
   return getPresetLines(preset, customPresets);
 }
 
-export function listAllPresets(customPresets: CustomLinePreset[] = [], language: 'zh' | 'en' = 'zh'): LinePresetEntry[] {
-  const isEn = language === 'en';
+export function listAllPresets(customPresets: CustomLinePreset[] = [], language: Language = 'zh'): LinePresetEntry[] {
   return [
     ...LINE_PRESET_LIST.map((p) => ({
       id: p.id,
-      name: isEn ? p.nameEn : p.name,
-      desc: isEn ? p.descEn : p.desc,
+      name: pick(language, { zh: p.name, en: p.nameEn }),
+      desc: pick(language, { zh: p.desc, en: p.descEn }),
       nameEn: p.nameEn,
       descEn: p.descEn,
       builtin: true as const,
@@ -753,30 +753,32 @@ export function buildAiLinesBrief(opts: {
   stylePrompt: string;
   current: LineBank;
   recentLevels: LevelHistoryStats[];
-  language?: 'zh' | 'en';
+  language?: Language;
 }): string {
-  const isEn = opts.language === 'en';
+  const lang: Language = opts.language ?? 'zh';
   const levelsDesc = opts.recentLevels.length > 0
     ? opts.recentLevels.slice(0, 5).map((l) => `${l.level}(${l.bestPercent}%)`).join(', ')
     : 'Piano, The_Beach, The_Alley';
   const style = opts.stylePrompt.trim()
-    || (isEn ? 'Natural, lively rhythm-game companion short bubbles' : '自然活泼的节奏游戏伴侣短气泡');
+    || pick(lang, {
+      zh: '自然活泼的节奏游戏陪玩短气泡',
+      en: 'Natural, lively rhythm-game overlay short bubbles',
+    });
 
-  if (isEn) {
-    return [
+  return pick(lang, {
+    zh: [
+      '仅输出一个 JSON 对象，为《跳舞的线》角落立绘生成短气泡台词（每条 8~24 字、禁换行；可用变量 {percent} {time} {diamonds} {crowns} {level_title}；不写 clear/exit）。',
+      `风格：${style}`,
+      `常见关卡：${levelsDesc}`,
+      '结构：{"default":{"greeting":["4条"],"level_start":["4条"],"upcoming_burst":["4条"],"long_straight":["4条"],"diamond_collected":["4条"],"diamond_missed":["4条"],"crown_collected":["4条"],"crash":["4条"]},"autopilot":{"level_start":["4条"],"upcoming_burst":["4条"],"long_straight":["4条"],"diamond_collected":["4条"],"diamond_missed":["4条"],"crown_collected":["4条"],"crash":["4条"]},"levels":{"The_Piano":{"level_start":["2条"],"percents":[{"percent":30,"text":"节点提示"}]}}}',
+    ].join('\n'),
+    en: [
       'Output ONLY a single JSON object generating short English overlay bubbles for Dancing Line (each 3-12 words, single line; variables {percent} {time} {diamonds} {crowns} {level_title}; omit clear/exit).',
       `Style: ${style}`,
       `Sample levels: ${levelsDesc}`,
       'Schema: {"default":{"greeting":["4 lines"],"level_start":["4 lines"],"upcoming_burst":["4 lines"],"long_straight":["4 lines"],"diamond_collected":["4 lines"],"diamond_missed":["4 lines"],"crown_collected":["4 lines"],"crash":["4 lines"]},"autopilot":{"level_start":["4 lines"],"upcoming_burst":["4 lines"],"long_straight":["4 lines"],"diamond_collected":["4 lines"],"diamond_missed":["4 lines"],"crown_collected":["4 lines"],"crash":["4 lines"]},"levels":{"The_Piano":{"level_start":["2 lines"],"percents":[{"percent":30,"text":"Milestone cue"}]}}}',
-    ].join('\n');
-  }
-
-  return [
-    '仅输出一个 JSON 对象，为《跳舞的线》角落伴侣生成短气泡台词（每条 8~24 字、禁换行；可用变量 {percent} {time} {diamonds} {crowns} {level_title}；不写 clear/exit）。',
-    `风格：${style}`,
-    `常见关卡：${levelsDesc}`,
-    '结构：{"default":{"greeting":["4条"],"level_start":["4条"],"upcoming_burst":["4条"],"long_straight":["4条"],"diamond_collected":["4条"],"diamond_missed":["4条"],"crown_collected":["4条"],"crash":["4条"]},"autopilot":{"level_start":["4条"],"upcoming_burst":["4条"],"long_straight":["4条"],"diamond_collected":["4条"],"diamond_missed":["4条"],"crown_collected":["4条"],"crash":["4条"]},"levels":{"The_Piano":{"level_start":["2条"],"percents":[{"percent":30,"text":"节点提示"}]}}}',
-  ].join('\n');
+    ].join('\n'),
+  });
 }
 
 export function extractLineBankFromModelOutput(rawText: string, fallback: LineBank): LineBank | null {

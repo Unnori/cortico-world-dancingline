@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Language } from 'cortico/core/language.ts';
+import { baseLanguage, pick, type Language } from 'cortico/core/language.ts';
 import type {
   DescribeText,
   EventDescribe,
@@ -82,19 +82,19 @@ const ENV_PROMPT_FILE = join(SRC_DIR, 'ENV_PROMPT.md');
 export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: 'dl_status',
-    description: 'Inspect mod install, WS link, current run state, autopilot status, and recent level history.',
+    description: '查看 Mod 安装、连线、当前局态、代玩状态与近期战绩。',
     parameters: { type: 'object', additionalProperties: false, properties: {}, required: [] },
     tags: ['read'],
   },
   {
     name: 'dl_say',
-    description: 'Show a short speech bubble (<36 chars) and optional mood portrait in-game.',
+    description: '在游戏内发送短气泡（<36 字）并可选切换立绘表情。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        text: { type: 'string', description: 'Short bubble text.' },
-        duration_sec: { type: 'number', minimum: 1, maximum: 10, description: 'Seconds visible (default 4.2).' },
+        text: { type: 'string', description: '短气泡正文。' },
+        duration_sec: { type: 'number', minimum: 1, maximum: 10, description: '显示秒数，默认 4.2。' },
         mood: { type: 'string', enum: ['normal', 'focus', 'happy', 'celebrate', 'sad', 'shock'] },
       },
       required: ['text'],
@@ -103,17 +103,17 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_set_lines',
-    description: 'Switch line preset, patch cue lines, or save/update as a custom preset.',
+    description: '切换台词预设、局部修改台词，或另存为自制预设。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        preset: { type: 'string', description: 'Built-in (companion_neutral/companion_en/coach/chill/minimal/silent) or custom preset ID.' },
-        custom_preset_name: { type: 'string', description: 'Optional name to save/update the resulting cue lines as a player custom preset.' },
-        default_lines: { type: 'object', description: 'Partial companion-mode lines override.' },
-        autopilot_lines: { type: 'object', description: 'Partial autopilot-mode lines override.' },
-        level_key: { type: 'string', description: 'Level key for per-level override.' },
-        level_lines: { type: 'object', description: 'Per-level lines/percents override.' },
+        preset: { type: 'string', description: '内置或自制预设 ID。' },
+        custom_preset_name: { type: 'string', description: '可选，将结果保存/更新为自制预设名。' },
+        default_lines: { type: 'object', description: '陪玩台词局部覆盖。' },
+        autopilot_lines: { type: 'object', description: '代玩台词局部覆盖。' },
+        level_key: { type: 'string', description: '分关卡覆盖目标 key。' },
+        level_lines: { type: 'object', description: '分关卡台词与百分比节点。' },
       },
       required: [],
     },
@@ -121,12 +121,12 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_catalog',
-    description: 'List discovered Dancing Line levels with unlock, clear, perfect, best %, diamonds, crowns, duration.',
+    description: '列出已同步曲目的解锁、通关、完美、最高进度与钻冠。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        filter: { type: 'string', enum: ['all', 'unlocked', 'uncompleted', 'imperfect', 'played'], description: 'Default: unlocked.' },
+        filter: { type: 'string', enum: ['all', 'unlocked', 'uncompleted', 'imperfect', 'played'], description: '默认 unlocked。' },
       },
       required: [],
     },
@@ -134,13 +134,13 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_set_mode',
-    description: 'Switch companion/autopilot BEFORE run start. Autopilot requires user confirmation (risk_acknowledged=true).',
+    description: '开跑前切换陪玩/代玩；代玩须用户确认后传 risk_acknowledged=true。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
         mode: { type: 'string', enum: ['companion', 'autopilot'] },
-        risk_acknowledged: { type: 'boolean', description: 'True ONLY after user confirmed save-write & cheat risks.' },
+        risk_acknowledged: { type: 'boolean', description: '仅在用户确认存档与作弊风险后置 true。' },
       },
       required: ['mode'],
     },
@@ -148,16 +148,16 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_read_intel',
-    description: 'Inspect compact level intel or a local time window around crashes/missed diamonds (v1 auto-generates on enter; avoid scanning the full chart).',
+    description: '按局部时间窗查看关卡拍点与断裂（进关已自动生成 v1，勿全表扫描）。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        level: { type: 'string', description: 'Optional level key (works even after exiting to menu).' },
-        center_time: { type: 'number', description: 'Recommended: inspect +/-window_sec around a crash or missed-diamond time.' },
-        window_sec: { type: 'number', minimum: 1, maximum: 15, description: 'Half-window seconds when center_time is set (default 5).' },
-        start_step: { type: 'integer', minimum: 1, description: '1-based click index (default 1).' },
-        limit: { type: 'integer', minimum: 10, maximum: 80, description: 'Page size (default 30, max 80).' },
+        level: { type: 'string', description: '可选关卡 key，退关后仍可查。' },
+        center_time: { type: 'number', description: '推荐：围绕失误或漏钻秒数查局部窗口。' },
+        window_sec: { type: 'number', minimum: 1, maximum: 15, description: '半窗秒数，默认 5。' },
+        start_step: { type: 'integer', minimum: 1, description: '起始拍序号，默认 1。' },
+        limit: { type: 'integer', minimum: 10, maximum: 80, description: '分页条数，默认 30。' },
       },
       required: [],
     },
@@ -165,13 +165,13 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_write_playbook',
-    description: 'Rebuild/override Playbook manually for active level (v1 auto-drafts from HintTapField on first enter).',
+    description: '手动重建当前关卡秘籍（初次进关默认已按引导线自动生成 v1）。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        summary: { type: 'string', description: 'Short revision note.' },
-        use_reference_draft: { type: 'boolean', description: 'Rebuild [time]->Tap draft from HintTapField guide timeline.' },
+        summary: { type: 'string', description: '版本说明。' },
+        use_reference_draft: { type: 'boolean', description: '按官方引导线重建拍点草稿。' },
         overrides: {
           type: 'array',
           items: {
@@ -205,14 +205,14 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_patch_playbook',
-    description: 'Patch Playbook steps (shift time, insert_steps for missing turns, remove_step_ids for extra/fake turns); works even after exiting if level is passed.',
+    description: '局部修补秘籍拍点（偏移/加拍/删拍），退关后传 level 仍可修。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        level: { type: 'string', description: 'Optional level key when patching after exiting to menu.' },
-        summary: { type: 'string', description: 'Fix note.' },
-        reason: { type: 'string', description: 'Optional cause detail.' },
+        level: { type: 'string', description: '退关续修时传入关卡 key。' },
+        summary: { type: 'string', description: '修补摘要。' },
+        reason: { type: 'string', description: '可选根因说明。' },
         edits: {
           type: 'array',
           items: {
@@ -247,14 +247,14 @@ export const DL_TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'dl_exec_control',
-    description: 'Send start/pause/resume/retry/exit_to_menu under Autopilot one-life policy (revive disabled), retry cap, and clear-stop gate.',
+    description: '发送一命代玩控制指令（禁 revive，遵守连败上限与通关即停）。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
         action: { type: 'string', enum: ['start', 'pause', 'resume', 'revive', 'retry', 'exit_to_menu'] },
         reason: { type: 'string' },
-        player_confirmed: { type: 'boolean', description: 'True on start when autoStart is off and user ordered launch.' },
+        player_confirmed: { type: 'boolean', description: '关闭自动发车时由用户下令发车传 true。' },
       },
       required: ['action'],
     },
@@ -275,12 +275,54 @@ export const DL_TOOL_SUMMARIES: Record<string, DescribeText> = {
 };
 
 export const DL_DESCRIBE_EVENTS: readonly EventDescribe[] = [
-  { type: 'dancingline.level.cleared', description: 'Flushed on level clear with % / diamonds / crowns; includes missed-diamond divergence windows if not full-diamond.', trigger: 'flush' },
-  { type: 'dancingline.session.summary', description: 'Flushed on unfinished exit summarizing attempts, revives, best %, crashes, missed diamonds.', trigger: 'flush' },
-  { type: 'dancingline.autopilot.briefing', description: 'Compact 1-line Autopilot enter notice after auto-drafting/loading Playbook.', trigger: 'flush' },
-  { type: 'dancingline.autopilot.crashed', description: 'Flushed on Autopilot crash with reason, drift root-cause, spatial break/unscripted flags, and local step window.', trigger: 'flush' },
-  { type: 'dancingline.autopilot.status', description: 'Reserved Autopilot status channel (kept quiet during runs to minimize tokens).', trigger: 'piggyback' },
-  { type: 'dancingline.lines.request', description: 'Flushed when user clicks AI Generate Cue Lines in WebUI; companion creates multi-line cue pack via dl_set_lines.', trigger: 'flush' },
+  {
+    type: 'dancingline.level.cleared',
+    description: {
+      zh: '通关时即时推送：包含完成度、钻石与皇冠；未满钻时附带漏钻偏离窗口。',
+      en: 'Flushed on level clear with % / diamonds / crowns; includes missed-diamond divergence windows if not full-diamond.',
+    },
+    trigger: 'flush',
+  },
+  {
+    type: 'dancingline.session.summary',
+    description: {
+      zh: '未通关退回选关时即时推送：汇总尝试次数、复活、最高进度、失误与漏钻。',
+      en: 'Flushed on unfinished exit summarizing attempts, revives, best %, crashes, missed diamonds.',
+    },
+    trigger: 'flush',
+  },
+  {
+    type: 'dancingline.autopilot.briefing',
+    description: {
+      zh: '代玩进关并自动生成或载入秘籍后的单行简报。',
+      en: 'Compact 1-line Autopilot enter notice after auto-drafting/loading Playbook.',
+    },
+    trigger: 'flush',
+  },
+  {
+    type: 'dancingline.autopilot.crashed',
+    description: {
+      zh: '代玩失误时即时推送：含失误原因、偏移根因、空间断裂标记与局部拍点窗口。',
+      en: 'Flushed on Autopilot crash with reason, drift root-cause, spatial break/unscripted flags, and local step window.',
+    },
+    trigger: 'flush',
+  },
+  {
+    type: 'dancingline.autopilot.status',
+    description: {
+      zh: '保留的代玩状态通道（运行中默认静默随下一轮带入以节省 Token）。',
+      en: 'Reserved Autopilot status channel (kept quiet during runs to minimize tokens).',
+    },
+    trigger: 'piggyback',
+  },
+  {
+    type: 'dancingline.lines.request',
+    description: {
+      zh: '用户在 WebUI 点击「AI 生成台词」时即时推送，供桌宠通过 dl_set_lines 生成多条台词包。',
+      en: 'Flushed when user clicks AI Generate Cue Lines in WebUI; triggers multi-line cue generation via dl_set_lines.',
+    },
+    trigger: 'flush',
+  },
 ];
 
 function formatDeathReason(reason?: string, killSound?: unknown): string {
@@ -930,7 +972,7 @@ export class DancingLineWorld implements World {
 
     if (this.ctx.cfg.playMode === 'autopilot' && !this.ctx.cfg.autopilotRiskAccepted) {
       this.ctx.persist({ playMode: 'companion' });
-      this.recordRecent('mode.blocked', '未确认代玩风险声明，已阻止通过设置启用伴侣代玩模式');
+      this.recordRecent('mode.blocked', '未确认代玩风险声明，已阻止通过设置启用桌宠代玩模式');
     } else if (wantMode !== this.lastAcceptedPlayMode) {
       if (ap.modeLocked) {
         this.ctx.persist({ playMode: this.lastAcceptedPlayMode });
@@ -946,7 +988,7 @@ export class DancingLineWorld implements World {
         }
         this.recordRecent(
           'mode.changed',
-          wantMode === 'autopilot' ? '设置已切换为伴侣代玩' : '设置已切回陪玩模式',
+          wantMode === 'autopilot' ? '设置已切换为桌宠代玩' : '设置已切回陪玩模式',
         );
       }
     }
@@ -993,7 +1035,7 @@ export class DancingLineWorld implements World {
   private handleModEvent(evt: ModEventMessage): void {
     switch (evt.type) {
       case 'companion.ready': {
-        this.recordRecent('companion.ready', `游戏内伴侣初始化就绪（v${evt.version}）`);
+        this.recordRecent('companion.ready', `游戏内浮层初始化就绪（v${evt.version}）`);
         break;
       }
       case 'level.enter': {
@@ -1094,7 +1136,7 @@ export class DancingLineWorld implements World {
         // Keep mid-run starts quiet from LLM context; record locally for UI/history only
         this.recordRecent(
           'level.start',
-          `[${modeTag === 'autopilot' ? '伴侣代玩' : '陪玩'}] 开始《${evt.level_title || evt.level}》第 ${this.session.attempts} 次尝试`,
+          `[${modeTag === 'autopilot' ? '桌宠代玩' : '陪玩'}] 开始《${evt.level_title || evt.level}》第 ${this.session.attempts} 次尝试`,
         );
         break;
       }
@@ -1464,7 +1506,7 @@ export class DancingLineWorld implements World {
 
         this.recordRecent(
           'level.complete',
-          `[${runMode === 'autopilot' ? '伴侣代玩' : '手操'}] 通关《${title}》${diamondStr} 钻 ${crowns}/3 皇冠（复活 ${revives} 次）`,
+          `[${runMode === 'autopilot' ? '桌宠代玩' : '手操'}] 通关《${title}》${diamondStr} 钻 ${crowns}/3 皇冠（复活 ${revives} 次）`,
         );
         void this.host?.pushEvent(
           {
@@ -1693,7 +1735,7 @@ export class DancingLineWorld implements World {
   }
 
   private async applyPlayModeChange(mode: PlayMode, acceptRisk = false): Promise<{ ok: boolean; message: string }> {
-    const isEn = this.lastUiLanguage === 'en';
+    const isEn = baseLanguage(this.lastUiLanguage ?? 'zh') === 'en';
     const status = this.getAutopilotStatus();
     if (status.modeLocked) {
       return {
@@ -1713,7 +1755,7 @@ export class DancingLineWorld implements World {
           ok: false,
           message: isEn
             ? 'Save & cheat risk unconfirmed: Autopilot directly modifies local & Steam saves. Confirm risk first.'
-            : '未确认存档污染与作弊风险：开启【伴侣自己玩（Autopilot）】会直接写入并污染本地/Steam存档，且在一定程度上视为作弊行为。请确认风险后再开启。',
+            : '未确认存档污染与作弊风险：开启引导线代玩（Autopilot）会直接写入本地与 Steam 存档，且在一定程度上视为作弊行为。请确认风险后再开启。',
         };
       }
       this.ctx.persist({ playMode: 'autopilot', autopilotRiskAccepted: true });
@@ -1721,13 +1763,13 @@ export class DancingLineWorld implements World {
       this.recordRecent(
         'mode.changed',
         isEn
-          ? 'Enabled Companion Autopilot [Beta] (saves count; locked during runs)'
-          : '已启用【伴侣自己玩（Autopilot）】（会正常写入存档，开跑后不可更改）',
+          ? 'Enabled Guide-Path Autopilot [Beta] (saves count; locked during runs)'
+          : '已启用引导线代玩（Autopilot），会正常写入存档，开跑后不可更改',
       );
     } else {
       this.ctx.persist({ playMode: 'companion' });
       this.lastAcceptedPlayMode = 'companion';
-      this.recordRecent('mode.changed', isEn ? 'Switched back to Companion (Manual) mode' : '已切回【陪玩模式（Companion）】');
+      this.recordRecent('mode.changed', isEn ? 'Switched back to Companion (Manual) mode' : '已切回陪玩模式（Companion）');
     }
 
     if (this.gameState && (!this.gameState.in_level || this.gameState.phase !== 'playing')) {
@@ -1749,10 +1791,10 @@ export class DancingLineWorld implements World {
         mode === 'autopilot'
           ? (isEn
             ? 'Autopilot enabled! Entering and starting a level locks manual turns and follows built-in Guide Path; progress writes to saves.'
-            : '已开启【伴侣自己玩 / Autopilot】！进入关卡并开跑后将锁定操作、跟随线头并随场景实时变化渲染；请注意本模式会正常保存存档且中途只允许退出。')
+            : '已开启桌宠代玩（Autopilot）：进关开跑后将锁定操作、跟随线头并随场景实时变化渲染；本模式会正常保存存档且中途仅允许退出。')
           : (isEn
             ? 'Switched to Companion Mode (Manual). Enjoy the beat!'
-            : '已切换为【角落陪玩模式（Companion）】，请手操享受节奏～'),
+            : '已切换为手操陪玩模式（Companion）。'),
     };
   }
 
@@ -1771,7 +1813,7 @@ export class DancingLineWorld implements World {
           return JSON.stringify({
             ok: false,
             requiresRiskConfirmation: true,
-            message: '未确认风险：开启伴侣代玩会写入并污染存档且视作一定程度作弊，且局内锁定仅可退出。请确认玩家同意后再传 risk_acknowledged:true。',
+            message: '未确认风险：开启引导线代玩会写入本地与 Steam 存档，且局内锁定仅可退出。请确认玩家同意后再传 risk_acknowledged=true。',
           });
         }
 
@@ -1848,7 +1890,7 @@ export class DancingLineWorld implements World {
         }
         this.recordRecent('tool.say', `发送气泡：「${text}」${mood ? `（${mood}）` : ''}`);
         this.broadcastPanelSnapshot();
-        return `已向游戏内小伴侣发送气泡：「${text}」${mood ? `（表情：${mood}）` : ''}。`;
+        return `已向游戏内浮层发送气泡：「${text}」${mood ? `（表情：${mood}）` : ''}。`;
       },
     };
   }
@@ -2076,7 +2118,7 @@ export class DancingLineWorld implements World {
         const action = actionRaw as ExecControlAction;
         const ap = this.getAutopilotStatus();
         if (ap.effectiveMode !== 'autopilot') {
-          return JSON.stringify({ ok: false, message: '当前处于陪玩模式（Companion），不允许伴侣远程控制关卡流程。' });
+          return JSON.stringify({ ok: false, message: '当前处于陪玩模式（companion），不允许远程控制关卡流程。' });
         }
 
         if (action === 'revive') {
@@ -2084,7 +2126,7 @@ export class DancingLineWorld implements World {
             ok: false,
             blockedByOneLifeMode: true,
             message:
-              '伴侣自玩已启用「一命零失误」模式（第五代），禁止半路复活。请依据引导线首偏根因用 dl_patch_playbook 修正秘籍后调用 retry 从头再试！',
+              '代玩模式启用一命零失误规则，禁止半路复活。请依据引导线首偏根因调用 dl_patch_playbook 修正秘籍后再调用 retry 从头重试。',
           });
         }
 
@@ -2166,8 +2208,8 @@ export class DancingLineWorld implements World {
   }
 
   webUi(language: Language = 'zh'): WorldWebUiDecl {
-    const isEn = language === 'en';
-    this.lastUiLanguage = isEn ? 'en' : 'zh';
+    const t = (zh: string, en: string): string => pick(language, { zh, en });
+    this.lastUiLanguage = baseLanguage(language) === 'en' ? 'en' : 'zh';
     const install = this.lastInstall;
     const connected = this.bridge?.connected ?? false;
 
@@ -2181,34 +2223,34 @@ export class DancingLineWorld implements World {
 
     const ap = this.getAutopilotStatus();
     return {
-      label: isEn ? 'Dancing Line' : '跳舞的线',
+      label: t('跳舞的线', 'Dancing Line'),
       lamps: [
         {
-          label: isEn ? 'Mod Injection' : 'Steam 注入',
+          label: t('Steam 注入', 'Mod Injection'),
           state: installLampState,
           hint: install?.note,
         },
         {
-          label: isEn ? 'Game Bridge' : '游戏连线',
+          label: t('游戏连线', 'Game Bridge'),
           state: connected ? 'online' : 'offline',
           hint: connected
             ? `Mod v${this.modVersion ?? BUNDLED_MOD_VERSION}`
-            : (isEn ? 'Waiting for Dancing Line' : '等待游戏启动连接'),
+            : t('等待游戏启动连接', 'Waiting for Dancing Line'),
         },
       ],
       badges: [
         {
-          label: isEn ? 'Overlay' : '立绘',
+          label: t('立绘', 'Overlay'),
           value: connected
-            ? (isEn ? 'Online' : '在线')
+            ? t('在线', 'Online')
             : install?.status === 'installed'
-              ? (isEn ? 'Installed' : '已注入')
-              : (isEn ? 'Not Installed' : '未注入'),
+              ? t('已注入', 'Installed')
+              : t('未注入', 'Not Installed'),
           tone: connected || install?.status === 'installed' ? 'on' : 'off',
         },
         {
-          label: isEn ? 'Play Mode' : '模式',
-          value: ap.effectiveMode === 'autopilot' ? (isEn ? 'Autopilot' : '伴侣代玩') : (isEn ? 'Companion' : '陪玩'),
+          label: t('模式', 'Play Mode'),
+          value: ap.effectiveMode === 'autopilot' ? t('桌宠代玩', 'Autopilot') : t('陪玩', 'Companion'),
           tone: ap.effectiveMode === 'autopilot' ? 'on' : 'off',
         },
         ...(this.gameState?.in_level
@@ -2224,36 +2266,40 @@ export class DancingLineWorld implements World {
       panels: [
         {
           id: 'control',
-          title: isEn ? 'Dancing Line Control' : '《跳舞的线》控制台',
-          description: isEn
-            ? 'Steam Mod injection, cue presets, live run telemetry, and Autopilot controls.'
-            : 'Steam 注入、台词预设编辑、实时进度与伴侣代玩控制。',
-          getMethods: ['state'],
+          title: t('《跳舞的线》控制台', 'Dancing Line Control'),
+          description: t(
+            'Steam 注入、台词预设编辑、实时进度与桌宠代玩控制。',
+            'Steam Mod injection, cue presets, live run telemetry, and Autopilot controls.',
+          ),
+          getMethods: ['state', 'getPlaybook'],
         },
       ],
       config: [getDancingLineConfigGroup(language)],
       promptDocs: [
         {
           key: 'worlds.dancingline.envPrompt',
-          title: isEn ? 'Dancing Line · Env Prompt' : '跳舞的线 · 环境提示词',
-          description: isEn
-            ? 'Injected into the system prefix when Dancing Line World is enabled.'
-            : '启用《跳舞的线》World 后拼入 system 前缀的规则与实时上下文模板。',
+          title: t('跳舞的线 · 环境提示词', 'Dancing Line · Env Prompt'),
+          description: t(
+            '启用《跳舞的线》World 后拼入 system 前缀的规则与实时上下文模板。',
+            'Injected into the system prefix when Dancing Line World is enabled.',
+          ),
           path: ENV_PROMPT_FILE,
           role: 'envPrompt',
           vars: [
             {
               name: 'dancingline.state',
-              description: isEn
-                ? 'Live link status, current track, %, diamonds, crowns, and crash/retry counts.'
-                : '当前连接状态、实时曲目、进度、钻石、皇冠与失误计数。',
+              description: t(
+                '当前连接状态、实时曲目、进度、钻石、皇冠与失误计数。',
+                'Live link status, current track, %, diamonds, crowns, and crash/retry counts.',
+              ),
               multiline: false,
             },
             {
               name: 'dancingline.history',
-              description: isEn
-                ? 'Recent best %, clear counts, and crash hotspots per level.'
-                : '最近游玩的关卡最高进度、通关次数与近期卡点百分比。',
+              description: t(
+                '最近游玩的关卡最高进度、通关次数与近期卡点百分比。',
+                'Recent best %, clear counts, and crash hotspots per level.',
+              ),
               multiline: true,
             },
           ],
@@ -2262,16 +2308,18 @@ export class DancingLineWorld implements World {
       storage: [
         {
           key: 'dancingline-lines',
-          label: isEn ? 'Cue Lines & Custom Presets' : '台词库与自制预设',
+          label: t('台词库与自制预设', 'Cue Lines & Custom Presets'),
           kind: 'disk',
           location: this.linesFile,
-          note: isEn
-            ? 'Resets custom lines and custom presets back to the active built-in preset.'
-            : '清除后将重置台词覆写并删除所有自制预设，回退至内置默认预设。',
+          note: t(
+            '清除后将重置台词覆写并删除所有自制预设，回退至内置默认预设。',
+            'Resets custom lines and custom presets back to the active built-in preset.',
+          ),
           stat: () =>
-            isEn
-              ? `${this.customPresets.length} custom preset(s), customized=${this.linesCustomized}`
-              : `${this.customPresets.length} 个自制预设，自定义覆盖=${this.linesCustomized ? '是' : '否'}`,
+            t(
+              `${this.customPresets.length} 个自制预设，自定义覆盖=${this.linesCustomized ? '是' : '否'}`,
+              `${this.customPresets.length} custom preset(s), customized=${this.linesCustomized}`,
+            ),
           clear: async () => {
             const presetId: LinePresetId = this.resolvedModLang() === 'en' ? 'companion_en' : 'companion_neutral';
             this.customPresets = [];
@@ -2284,64 +2332,66 @@ export class DancingLineWorld implements World {
             await syncGameDiskLines(this.lastInstall?.gameDir ?? null, resetLines);
             this.bridge?.sendLines(resetLines);
             this.broadcastPanelSnapshot();
-            return isEn ? `Reset cue lines to ${presetId}.` : `已重置台词库至默认预设 ${presetId}。`;
+            return t(`已重置台词库至默认预设 ${presetId}。`, `Reset cue lines to ${presetId}.`);
           },
         },
         {
           key: 'dancingline-history',
-          label: isEn ? 'Level History Stats' : '关卡游玩战绩统计',
+          label: t('关卡游玩战绩统计', 'Level History Stats'),
           kind: 'disk',
           location: this.historyFile,
           danger: true,
-          note: isEn
-            ? 'Clears stored Manual & Autopilot level stats.'
-            : '清除本地缓存的手动与代打关卡战绩统计。',
-          stat: () =>
-            isEn ? `${this.history.size} record(s)` : `${this.history.size} 条关卡记录`,
+          note: t(
+            '清除本地缓存的手动与代打关卡战绩统计。',
+            'Clears stored Manual & Autopilot level stats.',
+          ),
+          stat: () => t(`${this.history.size} 条关卡记录`, `${this.history.size} record(s)`),
           clear: async () => {
             const n = this.history.size;
             this.history.clear();
             await rm(this.historyFile, { force: true }).catch(() => undefined);
             this.broadcastPanelSnapshot();
-            return isEn ? `Cleared ${n} level history record(s).` : `已清空 ${n} 条关卡战绩记录。`;
+            return t(`已清空 ${n} 条关卡战绩记录。`, `Cleared ${n} level history record(s).`);
           },
         },
         {
           key: 'dancingline-catalog',
-          label: isEn ? 'Synced Song Catalog Cache' : '全歌单进度缓存',
+          label: t('全歌单进度缓存', 'Synced Song Catalog Cache'),
           kind: 'disk',
           location: this.catalogFile,
-          note: isEn
-            ? 'Clears cached song unlock/progress catalog (re-syncs on next game launch).'
-            : '清除本地歌单缓存（下次启动游戏时自动重新同步）。',
-          stat: () =>
-            isEn ? `${this.catalog.length} level(s)` : `${this.catalog.length} 首曲目缓存`,
+          note: t(
+            '清除本地歌单缓存（下次启动游戏时自动重新同步）。',
+            'Clears cached song unlock/progress catalog (re-syncs on next game launch).',
+          ),
+          stat: () => t(`${this.catalog.length} 首曲目缓存`, `${this.catalog.length} level(s)`),
           clear: async () => {
             const n = this.catalog.length;
             this.catalog = [];
             await rm(this.catalogFile, { force: true }).catch(() => undefined);
             this.broadcastPanelSnapshot();
-            return isEn ? `Cleared ${n} catalog entries.` : `已清空 ${n} 条歌单缓存。`;
+            return t(`已清空 ${n} 条歌单缓存。`, `Cleared ${n} catalog entries.`);
           },
         },
         {
           key: 'dancingline-playbooks',
-          label: isEn ? 'Autopilot Playbooks' : '伴侣代玩通关秘籍本',
+          label: t('桌宠代玩通关秘籍本', 'Autopilot Playbooks'),
           kind: 'disk',
           location: this.playbooks.directory,
           danger: true,
-          note: isEn
-            ? 'Deletes all saved Autopilot Playbook JSON/Markdown timelines and mistake trails.'
-            : '清除所有关卡的伴侣代玩秘籍（JSON/Markdown）与错题修补留痕。',
+          note: t(
+            '清除所有关卡的引导线代玩秘籍（JSON/Markdown）与错题修补留痕。',
+            'Deletes all saved Autopilot Playbook JSON/Markdown timelines and mistake trails.',
+          ),
           stat: () =>
-            isEn
-              ? `${this.playbooks.listSummaries().length} playbook(s)`
-              : `${this.playbooks.listSummaries().length} 份关卡秘籍`,
+            t(
+              `${this.playbooks.listSummaries().length} 份关卡秘籍`,
+              `${this.playbooks.listSummaries().length} playbook(s)`,
+            ),
           clear: async () => {
             const n = await this.playbooks.clearAll();
             this.activePlaybook = null;
             this.broadcastPanelSnapshot();
-            return isEn ? `Deleted ${n} playbook(s).` : `已清空 ${n} 份通关秘籍。`;
+            return t(`已清空 ${n} 份通关秘籍。`, `Deleted ${n} playbook(s).`);
           },
         },
       ],
@@ -2355,7 +2405,7 @@ export class DancingLineWorld implements World {
       throw new Error(`Unknown panel: ${panel}`);
     }
     await this.ensureDiskLoaded();
-    const isEn = this.lastUiLanguage === 'en';
+    const isEn = baseLanguage(this.lastUiLanguage ?? 'zh') === 'en';
     const lang = this.uiLang();
 
     switch (method) {
@@ -2672,14 +2722,14 @@ export class DancingLineWorld implements World {
           'lines.ai_requested',
           isEn
             ? `Sent AI cue-line request to pet (style: ${stylePrompt || 'default persona'})`
-            : `已向伴侣推送 AI 生成台词请求（风格：${stylePrompt || '默认人设'}）`,
+            : `已向桌宠推送 AI 生成台词请求（风格：${stylePrompt || '默认人设'}）`,
         );
         return {
           ok: true,
           mode: 'event_pushed',
           message: isEn
-            ? 'Pushed cue-line generation request to your companion! Check chat—lines will sync directly once generated.'
-            : '已主动向桌宠推送台词定制请求！请留意聊天窗口，伴侣生成后会直接调用 dl_set_lines 写入并热同步到游戏。',
+            ? 'Pushed cue-line generation request to your desktop pet! Check chat—lines will sync directly once generated.'
+            : '已主动向桌宠推送台词定制请求！请留意聊天窗口，桌宠生成后会直接调用 dl_set_lines 写入并热同步到游戏。',
           state: this.buildSnapshot(this.lastInstall ?? (await this.refreshInstall())),
         };
       }
@@ -2734,7 +2784,7 @@ export class DancingLineWorld implements World {
         this.broadcastPanelSnapshot(install);
         return {
           ok: true,
-          message: isEn ? 'Updated Autopilot visual follow & dynamic scene FX settings.' : '已更新伴侣代玩视觉跟随与场景渲染设置。',
+          message: isEn ? 'Updated Autopilot visual follow & dynamic scene FX settings.' : '已更新代玩视觉跟随与场景渲染设置。',
           state: this.buildSnapshot(install),
         };
       }
@@ -2776,7 +2826,7 @@ export class DancingLineWorld implements World {
         this.broadcastPanelSnapshot(install);
         return {
           ok: true,
-          message: isEn ? 'Saved Autopilot launch & safety guardrail settings.' : '已保存伴侣代玩发车与安全限制设置。',
+          message: isEn ? 'Saved Autopilot launch & safety guardrail settings.' : '已保存代玩发车与安全限制设置。',
           state: this.buildSnapshot(install),
         };
       }
@@ -2893,7 +2943,7 @@ export class DancingLineWorld implements World {
         return {
           ok: sent,
           message: sent
-            ? (isEn ? 'Bubble sent to in-game companion.' : '已推送至游戏内伴侣气泡。')
+            ? (isEn ? 'Bubble sent to in-game overlay.' : '已推送至游戏内浮层气泡。')
             : (isEn ? 'Failed sending bubble; connection closed.' : '发送失败，连接可能已断开。'),
           state: this.buildSnapshot(this.lastInstall ?? (await this.refreshInstall())),
         };

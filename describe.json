@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "dl_status",
-      "description": "Inspect mod install, WS link, current run state, autopilot status, and recent level history.",
+      "description": "查看 Mod 安装、连线、当前局态、代玩状态与近期战绩。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -19,20 +19,20 @@
     },
     {
       "name": "dl_say",
-      "description": "Show a short speech bubble (<36 chars) and optional mood portrait in-game.",
+      "description": "在游戏内发送短气泡（<36 字）并可选切换立绘表情。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "text": {
             "type": "string",
-            "description": "Short bubble text."
+            "description": "短气泡正文。"
           },
           "duration_sec": {
             "type": "number",
             "minimum": 1,
             "maximum": 10,
-            "description": "Seconds visible (default 4.2)."
+            "description": "显示秒数，默认 4.2。"
           },
           "mood": {
             "type": "string",
@@ -60,34 +60,34 @@
     },
     {
       "name": "dl_set_lines",
-      "description": "Switch line preset, patch cue lines, or save/update as a custom preset.",
+      "description": "切换台词预设、局部修改台词，或另存为自制预设。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "preset": {
             "type": "string",
-            "description": "Built-in (companion_neutral/companion_en/coach/chill/minimal/silent) or custom preset ID."
+            "description": "内置或自制预设 ID。"
           },
           "custom_preset_name": {
             "type": "string",
-            "description": "Optional name to save/update the resulting cue lines as a player custom preset."
+            "description": "可选，将结果保存/更新为自制预设名。"
           },
           "default_lines": {
             "type": "object",
-            "description": "Partial companion-mode lines override."
+            "description": "陪玩台词局部覆盖。"
           },
           "autopilot_lines": {
             "type": "object",
-            "description": "Partial autopilot-mode lines override."
+            "description": "代玩台词局部覆盖。"
           },
           "level_key": {
             "type": "string",
-            "description": "Level key for per-level override."
+            "description": "分关卡覆盖目标 key。"
           },
           "level_lines": {
             "type": "object",
-            "description": "Per-level lines/percents override."
+            "description": "分关卡台词与百分比节点。"
           }
         },
         "required": []
@@ -102,7 +102,7 @@
     },
     {
       "name": "dl_catalog",
-      "description": "List discovered Dancing Line levels with unlock, clear, perfect, best %, diamonds, crowns, duration.",
+      "description": "列出已同步曲目的解锁、通关、完美、最高进度与钻冠。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -116,7 +116,7 @@
               "imperfect",
               "played"
             ],
-            "description": "Default: unlocked."
+            "description": "默认 unlocked。"
           }
         },
         "required": []
@@ -131,7 +131,7 @@
     },
     {
       "name": "dl_set_mode",
-      "description": "Switch companion/autopilot BEFORE run start. Autopilot requires user confirmation (risk_acknowledged=true).",
+      "description": "开跑前切换陪玩/代玩；代玩须用户确认后传 risk_acknowledged=true。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -145,7 +145,7 @@
           },
           "risk_acknowledged": {
             "type": "boolean",
-            "description": "True ONLY after user confirmed save-write & cheat risks."
+            "description": "仅在用户确认存档与作弊风险后置 true。"
           }
         },
         "required": [
@@ -162,35 +162,35 @@
     },
     {
       "name": "dl_read_intel",
-      "description": "Inspect compact level intel or a local time window around crashes/missed diamonds (v1 auto-generates on enter; avoid scanning the full chart).",
+      "description": "按局部时间窗查看关卡拍点与断裂（进关已自动生成 v1，勿全表扫描）。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "level": {
             "type": "string",
-            "description": "Optional level key (works even after exiting to menu)."
+            "description": "可选关卡 key，退关后仍可查。"
           },
           "center_time": {
             "type": "number",
-            "description": "Recommended: inspect +/-window_sec around a crash or missed-diamond time."
+            "description": "推荐：围绕失误或漏钻秒数查局部窗口。"
           },
           "window_sec": {
             "type": "number",
             "minimum": 1,
             "maximum": 15,
-            "description": "Half-window seconds when center_time is set (default 5)."
+            "description": "半窗秒数，默认 5。"
           },
           "start_step": {
             "type": "integer",
             "minimum": 1,
-            "description": "1-based click index (default 1)."
+            "description": "起始拍序号，默认 1。"
           },
           "limit": {
             "type": "integer",
             "minimum": 10,
             "maximum": 80,
-            "description": "Page size (default 30, max 80)."
+            "description": "分页条数，默认 30。"
           }
         },
         "required": []
@@ -205,18 +205,18 @@
     },
     {
       "name": "dl_write_playbook",
-      "description": "Rebuild/override Playbook manually for active level (v1 auto-drafts from HintTapField on first enter).",
+      "description": "手动重建当前关卡秘籍（初次进关默认已按引导线自动生成 v1）。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "summary": {
             "type": "string",
-            "description": "Short revision note."
+            "description": "版本说明。"
           },
           "use_reference_draft": {
             "type": "boolean",
-            "description": "Rebuild [time]->Tap draft from HintTapField guide timeline."
+            "description": "按官方引导线重建拍点草稿。"
           },
           "overrides": {
             "type": "array",
@@ -287,22 +287,22 @@
     },
     {
       "name": "dl_patch_playbook",
-      "description": "Patch Playbook steps (shift time, insert_steps for missing turns, remove_step_ids for extra/fake turns); works even after exiting if level is passed.",
+      "description": "局部修补秘籍拍点（偏移/加拍/删拍），退关后传 level 仍可修。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "level": {
             "type": "string",
-            "description": "Optional level key when patching after exiting to menu."
+            "description": "退关续修时传入关卡 key。"
           },
           "summary": {
             "type": "string",
-            "description": "Fix note."
+            "description": "修补摘要。"
           },
           "reason": {
             "type": "string",
-            "description": "Optional cause detail."
+            "description": "可选根因说明。"
           },
           "edits": {
             "type": "array",
@@ -379,7 +379,7 @@
     },
     {
       "name": "dl_exec_control",
-      "description": "Send start/pause/resume/retry/exit_to_menu under Autopilot one-life policy (revive disabled), retry cap, and clear-stop gate.",
+      "description": "发送一命代玩控制指令（禁 revive，遵守连败上限与通关即停）。",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -400,7 +400,7 @@
           },
           "player_confirmed": {
             "type": "boolean",
-            "description": "True on start when autoStart is off and user ordered launch."
+            "description": "关闭自动发车时由用户下令发车传 true。"
           }
         },
         "required": [
@@ -419,32 +419,50 @@
   "events": [
     {
       "type": "dancingline.level.cleared",
-      "description": "Flushed on level clear with % / diamonds / crowns; includes missed-diamond divergence windows if not full-diamond.",
+      "description": {
+        "zh": "通关时即时推送：包含完成度、钻石与皇冠；未满钻时附带漏钻偏离窗口。",
+        "en": "Flushed on level clear with % / diamonds / crowns; includes missed-diamond divergence windows if not full-diamond."
+      },
       "trigger": "flush"
     },
     {
       "type": "dancingline.session.summary",
-      "description": "Flushed on unfinished exit summarizing attempts, revives, best %, crashes, missed diamonds.",
+      "description": {
+        "zh": "未通关退回选关时即时推送：汇总尝试次数、复活、最高进度、失误与漏钻。",
+        "en": "Flushed on unfinished exit summarizing attempts, revives, best %, crashes, missed diamonds."
+      },
       "trigger": "flush"
     },
     {
       "type": "dancingline.autopilot.briefing",
-      "description": "Compact 1-line Autopilot enter notice after auto-drafting/loading Playbook.",
+      "description": {
+        "zh": "代玩进关并自动生成或载入秘籍后的单行简报。",
+        "en": "Compact 1-line Autopilot enter notice after auto-drafting/loading Playbook."
+      },
       "trigger": "flush"
     },
     {
       "type": "dancingline.autopilot.crashed",
-      "description": "Flushed on Autopilot crash with reason, drift root-cause, spatial break/unscripted flags, and local step window.",
+      "description": {
+        "zh": "代玩失误时即时推送：含失误原因、偏移根因、空间断裂标记与局部拍点窗口。",
+        "en": "Flushed on Autopilot crash with reason, drift root-cause, spatial break/unscripted flags, and local step window."
+      },
       "trigger": "flush"
     },
     {
       "type": "dancingline.autopilot.status",
-      "description": "Reserved Autopilot status channel (kept quiet during runs to minimize tokens).",
+      "description": {
+        "zh": "保留的代玩状态通道（运行中默认静默随下一轮带入以节省 Token）。",
+        "en": "Reserved Autopilot status channel (kept quiet during runs to minimize tokens)."
+      },
       "trigger": "piggyback"
     },
     {
       "type": "dancingline.lines.request",
-      "description": "Flushed when user clicks AI Generate Cue Lines in WebUI; companion creates multi-line cue pack via dl_set_lines.",
+      "description": {
+        "zh": "用户在 WebUI 点击「AI 生成台词」时即时推送，供桌宠通过 dl_set_lines 生成多条台词包。",
+        "en": "Flushed when user clicks AI Generate Cue Lines in WebUI; triggers multi-line cue generation via dl_set_lines."
+      },
       "trigger": "flush"
     }
   ],
@@ -453,7 +471,7 @@
       "key": "worlds.dancingline.envPrompt",
       "title": "跳舞的线 · 环境提示词",
       "role": "envPrompt",
-      "content": "# 《跳舞的线》伴侣 World 规则\n\n你可以在《跳舞的线》角落立绘中陪玩，或在玩家确认风险开启实验性 `autopilot` 后结合局部拍点信息修补「通关秘籍」。\n\n{{dancingline.state}}\n\n{{dancingline.history}}\n\n## 环境规则与边界\n1. **客观事实**：仅复述工具与事件实测值；区分 `attempts`（重开）与 `revives`（复活）；净皇冠以 `level.complete.crowns`（0~3）为准，通关以 `100%` 结算为准。\n2. **陪玩模式（companion · 稳定主体验）**：失误/重开/复活仅静默记账；仅在 `dancingline.level.cleared` 或 `dancingline.session.summary` 触发回报。\n3. **代玩模式（autopilot · 实验性）**：\n   - **机制边界**：伴侣代玩**严格读取并遵循游戏官方内置引导线**，不会自主探索全新路线，只能在路线偏离或多拍/少拍时微调脚本。以下情况超出引导线能力范围，遇到时应如实告知玩家：\n     1. **引导线外钻石**（如《田野》远离引导线主路 >= 3.0u 的钻石）：循内置引导线无法拾取；\n     2. **多结局/隐藏支线**（如《战殇》等分支结尾路线）：内置引导线仅含单一主线，无法触发其他结局；\n     3. **官方引导线与实景未匹配关卡**（如实测开局 `matched_turns=0` 且持续 `coord_break`，如《沙漠》等）：这是官方引导线数据与实景赛道不匹配所致，连续微调无效时应停手并如实告知玩家。\n   - **初次进关**：收到 `dancingline.autopilot.briefing` 时，扩展已按 `HintTapField` 全量引导线自动生成并下发 `v1` 秘籍，通常无需全表调用 `dl_read_intel` 或重调 `dl_write_playbook`。\n   - **失误排查（dancingline.autopilot.crashed）**：根据事件提供的 `首偏根因`、`jump_breaks`/`coord_break`/`unscripted_turns` 与局部时间窗判断问题；需要修补时可使用 `dl_patch_playbook`（含时间偏移 `edits`、加拍 `insert_steps`、删拍 `remove_step_ids`），再视设置与情况决定是否 `dl_exec_control(retry)`。\n   - **退关续修与视觉核查**：退回选关后仍可传 `level` 参数调用 `dl_patch_playbook`（或 `dl_read_intel(center_time=...)` 仅查局部）；同一处连续撞毁多次或出现坐标跳跃时，可借助视觉截图查看路况或由玩家接管。\n4. **通关与漏钻（dancingline.level.cleared）**：默认开启通关即停手保护（`allowContinuousAutopilot=false`）。若通关但漏钻：\n   - 若全程无明显偏航且漏钻点距引导线 `>= 3.0u`，说明该钻石不在官方引导线主路上，如实告知玩家原因；\n   - 若靠近引导线且存在时间偏离，可定位漏钻前局部拍点修补并询问玩家是否重跑。\n5. **AI 台词生成**：收到 `dancingline.lines.request` 时可生成多句随机池台词并调用 `dl_set_lines` 写入。\n"
+      "content": "# 《跳舞的线》World 规则\n\n{{dancingline.state}}\n\n{{dancingline.history}}\n\n## 规则与边界\n1. 客观复述实测值；区分 `attempts`（重开）与 `revives`（复活），净皇冠以 `level.complete.crowns`（0~3）为准。\n2. 陪玩模式：失误与重开静默记账，仅在 `level.cleared` 或 `session.summary` 时回报。\n3. 代玩模式（实验性）：\n   - 严格遵循官方内置引导线，不自主探路，仅在偏航或多/少拍时微调；引导线外钻石（《田野》>=3.0u）、多结局支线（《战殇》）与官方引导异常关（开局 `matched_turns=0` 且持续 `coord_break`，如《沙漠》）超出范围，遇到时如实说明并停手。\n   - 初次进关收到 `autopilot.briefing` 时已自动生成并下发 `v1` 秘籍，无需全表扫 `dl_read_intel` 或重调 `dl_write_playbook`。\n   - 收到 `autopilot.crashed` 后按 `首偏根因`、空间断裂与局部时间窗用 `dl_patch_playbook`（调时/加拍/删拍）修补，再按情况决定是否 `dl_exec_control(retry)`；退关后可传 `level` 续修或仅查 `center_time` 局部窗。\n4. 通关保护：默认通关即停手；若通关漏钻且漏钻点距引导线 `>=3.0u` 属引导线外钻石需如实说明，否则可修补局部拍点并询问是否重跑。\n5. 收到 `lines.request` 时生成多句随机台词池并调用 `dl_set_lines` 写入。\n"
     }
   ]
 }

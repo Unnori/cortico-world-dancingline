@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PanelSnapshot } from '../src/protocol.ts';
@@ -26,7 +26,7 @@ function sampleState(overrides: Partial<PanelSnapshot> = {}): PanelSnapshot {
       installedVersion: '0.3.0',
       bundledVersion: '0.3.0',
       managedFiles: ['hid.dll'],
-      note: '伴侣 Mod v0.3.0 已就绪。',
+      note: '局内 Mod v0.3.0 已就绪。',
     },
     config: {
       gameDir: 'E:\\Steam\\steamapps\\common\\Dancing Line',
@@ -283,11 +283,24 @@ function makeMockUi(doc: Document, signal: AbortSignal) {
 beforeAll(async () => {
   const script = fileURLToPath(new URL('../scripts/build-webui.mjs', import.meta.url));
   execFileSync(process.execPath, [script], { stdio: 'ignore' });
-  const builtJs = readFileSync(fileURLToPath(new URL('../dist/webui.js', import.meta.url)), 'utf8');
-  expect(builtJs).not.toMatch(/^\s*import\s+[^;]+from\s+['"][^'"]+['"]/m);
+  const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')) as {
+    cortico: { webUiClient: string; webUiStyle: string };
+  };
+  expect(pkg.cortico.webUiClient).toMatch(/^dist\/webui-[a-f0-9]{12}\.js$/);
+  expect(pkg.cortico.webUiStyle).toMatch(/^dist\/webui-[a-f0-9]{12}\.css$/);
 
-  // @ts-expect-error generated dist bundle
-  bundle = (await import('../dist/webui.js')).default;
+  const clientPath = fileURLToPath(new URL(`../${pkg.cortico.webUiClient}`, import.meta.url));
+  const stylePath = fileURLToPath(new URL(`../${pkg.cortico.webUiStyle}`, import.meta.url));
+  const builtJs = readFileSync(clientPath, 'utf8');
+  const builtCss = readFileSync(stylePath, 'utf8');
+  expect(builtJs).not.toMatch(/^\s*import\s+[^;]+from\s+['"][^'"]+['"]/m);
+  expect(builtCss).toContain(':root[data-color-mode="dark"] .un-dl-root');
+  expect(builtCss).toContain('var(--sheet');
+  expect(builtCss).toContain('var(--un-dl-sky-fill)');
+  expect(builtCss).not.toContain('rgba(15, 23, 42');
+  expect(builtCss).not.toContain('#dbeafe');
+
+  bundle = (await import(pathToFileURL(clientPath).href)).default;
   dom = new JSDOM('<!doctype html><html><body><div id="host"></div></body></html>');
   const win = dom.window as unknown as Record<string, unknown>;
   (globalThis as unknown as Record<string, unknown>).window = win;
@@ -331,6 +344,8 @@ describe('DancingLine WebUI control panel', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(calls.some((c) => c.method === 'state')).toBe(true);
+    expect(root.querySelector('.un-dl-root')).not.toBeNull();
+    expect(root.querySelector('.un-dl-svg-wrap svg')).not.toBeNull();
     expect(root.textContent).toContain('已注入 v0.3.0');
     expect(root.textContent).toContain('海滩');
     expect(root.textContent).toContain('42%');
@@ -442,7 +457,9 @@ describe('DancingLine WebUI control panel', () => {
     expect(root.textContent).toContain('《战殇》');
     expect(root.textContent).toContain('《沙漠》');
     expect(root.textContent).toContain('不自主探索新路线');
-    expect(root.textContent).toContain('伴侣代玩');
+    expect(root.textContent).toContain('桌宠代玩');
+    expect(root.textContent).not.toContain('伴侣');
+    expect(root.textContent).not.toContain('插件');
     expect(root.textContent).not.toContain('Mod语言');
     expect(root.textContent).not.toContain('Manual ⇄ Autopilot');
     expect(root.textContent).toContain('Beta · 实验性');
@@ -450,7 +467,7 @@ describe('DancingLine WebUI control panel', () => {
     expect(root.textContent).toContain('21.36s');
 
     calls.length = 0;
-    const apBtn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('切换为伴侣代玩'))!;
+    const apBtn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('切换为桌宠代玩'))!;
     expect(apBtn.disabled).toBe(false);
     apBtn.click();
     await new Promise((r) => setTimeout(r, 15));
@@ -506,7 +523,7 @@ describe('DancingLine WebUI control panel', () => {
         localReactionBubbles: true,
       },
       presets: [
-        { id: 'companion_neutral', name: '元气伴侣（默认）', desc: '默认', builtin: true },
+        { id: 'companion_neutral', name: '元气陪玩（默认）', desc: '默认', builtin: true },
         { id: 'custom_mine', name: '自制预设A', desc: '我的', builtin: false },
       ],
     });
@@ -594,9 +611,9 @@ describe('DancingLine WebUI control panel', () => {
     expect(calls.some((c) => c.method === 'openSpritesFolder')).toBe(true);
 
     // History filter switches between Manual and Autopilot rows cleanly
-    const apFilterBtn = Array.from(noCogRoot.querySelectorAll('button')).find((b) => b.textContent === '🤖 伴侣代打') as HTMLButtonElement;
+    const apFilterBtn = Array.from(noCogRoot.querySelectorAll('button')).find((b) => b.textContent === '🤖 桌宠代打') as HTMLButtonElement;
     apFilterBtn.click();
-    expect(noCogRoot.textContent).toContain('🤖 伴侣代打');
+    expect(noCogRoot.textContent).toContain('🤖 桌宠代打');
     expect(noCogRoot.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
 
     // Populated catalog and history tables must NOT keep an empty placeholder row

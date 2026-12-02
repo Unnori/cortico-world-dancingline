@@ -1095,4 +1095,49 @@ describe('DancingLineWorld integration & event policy', () => {
     };
     expect(diskLinesResynced.default?.level_start).toContain('自定义离线测试发车台词！');
   });
+
+  it('respects cross-world isolation (never reads ctx.botDir) and keeps prompt/tool budgets within standard tier', async () => {
+    const { dataDir, pkgDir, gameDir, bridgeFile } = setupTempEnv();
+    const { host } = makeHost();
+    const def = createDancingLineDefinition({
+      extensionDir: pkgDir,
+      steamDeps: { readRegSteamPath: async () => null, isGameRunning: async () => false },
+    });
+    const ctx = makeWorldCtx({
+      dataDir,
+      packageDir: pkgDir,
+      cfgOverrides: { gameDir, bridgeFile },
+    });
+    Object.defineProperty(ctx, 'botDir', {
+      get() {
+        throw new Error('Cross-world isolation violation: World must not read ctx.botDir');
+      },
+    });
+    const world = def.create(ctx);
+    await world.start(host);
+    cleanups.push(() => world.stop());
+
+    const webUi = world.webUi!('zh');
+    expect(webUi.panels?.[0]?.getMethods).toContain('state');
+    expect(webUi.panels?.[0]?.getMethods).toContain('getPlaybook');
+    expect(await webUi.invoke!('control', 'state', [])).toBeTruthy();
+
+    const envPrompt = readFileSync(join(import.meta.dirname, '..', 'src', 'ENV_PROMPT.md'), 'utf8');
+    let estTok = 0;
+    for (const ch of envPrompt) {
+      const cp = ch.codePointAt(0)!;
+      const isCjk =
+        (cp >= 0x4e00 && cp <= 0x9fff)
+        || (cp >= 0x3400 && cp <= 0x4dbf)
+        || (cp >= 0x3000 && cp <= 0x303f)
+        || (cp >= 0xff00 && cp <= 0xffef)
+        || (cp >= 0x2000 && cp <= 0x206f);
+      estTok += isCjk ? 0.6 : 0.3;
+    }
+    expect(Math.ceil(estTok)).toBeLessThanOrEqual(350);
+
+    const tools = world.tools();
+    const avgDescLen = tools.reduce((acc, t) => acc + [...t.description].length, 0) / tools.length;
+    expect(avgDescLen).toBeLessThanOrEqual(75);
+  });
 });

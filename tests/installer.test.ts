@@ -286,7 +286,7 @@ describe('Reversible mod install & uninstall', () => {
       deps: { readRegSteamPath: async () => null, isGameRunning: async () => false },
     });
     expect(installed.ok).toBe(true);
-    expect(installed.message).toContain('Installed Dancing Line Companion Mod');
+    expect(installed.message).toContain('Installed Dancing Line Overlay Mod');
     expect(installed.message).not.toContain('by 云纪');
 
     const writtenCfg = JSON.parse(readFileSync(join(gameDir, 'dl_companion', 'config.json'), 'utf8')) as {

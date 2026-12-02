@@ -384,8 +384,8 @@ export async function inspectInstallStatus(
         bundledVersion: BUNDLED_MOD_VERSION,
         managedFiles: [],
         note: isEn
-          ? 'Matching companion hid.dll found without Cortico manifest; click Install/Update once to record managed cleanup list.'
-          : '检测到与当前版本一致的伴侣注入文件（尚未写入 Cortico 清单，可点一次“更新/校验注入”接管清理清单）。',
+          ? 'Matching overlay hid.dll found without Cortico manifest; click Install/Update once to record managed cleanup list.'
+          : '检测到与当前版本一致的局内 Mod 注入文件（尚未写入 Cortico 清单，可点一次“更新/校验注入”接管清理清单）。',
       };
     }
     return {
@@ -440,8 +440,8 @@ export async function inspectInstallStatus(
     spriteFilesStatus: spriteInfo.spriteFilesStatus,
     note: upToDate
       ? (isEn
-          ? `Companion Mod v${BUNDLED_MOD_VERSION} is ready${spriteInfo.customSpritesProtected ? ' (custom sprites protected)' : ''}.`
-          : `伴侣 Mod v${BUNDLED_MOD_VERSION} 已就绪${spriteInfo.customSpritesProtected ? '，已保护自制立绘' : ''}。`)
+          ? `Overlay Mod v${BUNDLED_MOD_VERSION} is ready${spriteInfo.customSpritesProtected ? ' (custom sprites protected)' : ''}.`
+          : `局内 Mod v${BUNDLED_MOD_VERSION} 已就绪${spriteInfo.customSpritesProtected ? '，已保护自制立绘' : ''}。`)
       : (isEn
           ? `Installed v${manifest?.version ?? '?'}, bundled v${BUNDLED_MOD_VERSION} available. Update with game closed.`
           : `已安装 v${manifest?.version ?? '未知'}，内置版本 v${BUNDLED_MOD_VERSION}，关闭游戏后可更新。`),
@@ -714,10 +714,10 @@ export async function installMod(opts: {
   return {
     ok: true,
     message: isEn
-      ? `Installed Dancing Line Companion Mod v${BUNDLED_MOD_VERSION} into ${status.gameDir}${
+      ? `Installed Dancing Line Overlay Mod v${BUNDLED_MOD_VERSION} into ${status.gameDir}${
           preservedCustomCount > 0 ? ` (${preservedCustomCount} custom sprite file(s) preserved)` : ''
         }`
-      : `已完成《跳舞的线》伴侣 Mod v${BUNDLED_MOD_VERSION} 注入：${status.gameDir}${
+      : `已完成《跳舞的线》局内 Mod v${BUNDLED_MOD_VERSION} 注入：${status.gameDir}${
           preservedCustomCount > 0 ? `（保留了 ${preservedCustomCount} 张自制立绘）` : ''
         }`,
     install: after,
