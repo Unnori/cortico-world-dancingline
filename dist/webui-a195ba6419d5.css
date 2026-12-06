@@ -125,6 +125,22 @@
   background: var(--un-dl-slate-dot);
 }
 
+.un-dl-root .un-dl-pill.has-icon::before {
+  display: none;
+}
+
+.un-dl-root .un-dl-ico {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.16em;
+}
+
+.un-dl-root .un-dl-icon-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .un-dl-root .un-dl-pill[data-tone="lavender"] {
   border-color: var(--un-dl-lavender-border);
   background: var(--un-dl-lavender-fill);

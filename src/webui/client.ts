@@ -8,6 +8,7 @@ import type {
   PanelSnapshot,
   PlaybookRecord,
 } from '../protocol.ts';
+import { svgIcon, type IconId } from './icons.ts';
 
 interface ActionResponse {
   ok: boolean;
@@ -130,20 +131,42 @@ function normalizeClientPresetId(raw: string | undefined): string {
 const controlPanel = {
   mount(ctx: WebUiPanelContext): void {
     const ui = ctx.ui;
+    const doc = ctx.root.ownerDocument;
     const isEn = ctx.language !== 'zh' && ctx.language !== 'zh-Hant';
     const root = ui.h('div', 'un-dl-root dl-panel');
     ctx.root.replaceChildren(root);
 
-    const makeUnPill = (text: string, tone: UnTone): HTMLSpanElement => {
-      const el = ui.h('span', 'un-dl-pill', text);
-      el.dataset.tone = tone;
+    const setIconContent = (el: HTMLElement, iconId: IconId, text: string, size = 15): void => {
+      el.classList.add('un-dl-icon-inline');
+      el.replaceChildren(svgIcon(doc, iconId, size, 'un-dl-ico'), doc.createTextNode(text));
+    };
+
+    const makeIconSpan = (cls: string, iconId: IconId, text: string, size = 15): HTMLSpanElement => {
+      const el = ui.h('span', cls);
+      setIconContent(el, iconId, text, size);
       return el;
     };
 
-    const setUnPill = (el: HTMLSpanElement, text: string, tone: UnTone): void => {
-      el.textContent = text;
-      el.className = 'un-dl-pill';
+    const makeIconSummary = (cls: string, iconId: IconId, text: string, size = 15): HTMLElement => {
+      const el = ui.h('summary', cls);
+      el.append(makeIconSpan('', iconId, text, size));
+      return el;
+    };
+
+    const setUnPill = (el: HTMLSpanElement, text: string, tone: UnTone, iconId?: IconId): void => {
+      el.className = iconId ? 'un-dl-pill has-icon' : 'un-dl-pill';
       el.dataset.tone = tone;
+      if (iconId) {
+        el.replaceChildren(svgIcon(doc, iconId, 13, 'un-dl-ico'), doc.createTextNode(text));
+      } else {
+        el.textContent = text;
+      }
+    };
+
+    const makeUnPill = (text: string, tone: UnTone, iconId?: IconId): HTMLSpanElement => {
+      const el = ui.h('span', 'un-dl-pill');
+      setUnPill(el, text, tone, iconId);
+      return el;
     };
 
     let currentState: PanelSnapshot | null = null;
@@ -277,31 +300,34 @@ const controlPanel = {
         void runAction('setGameDir', [pathInput.value.trim()]);
       },
     });
-    const openSpritesBtn = ui.button(isEn ? 'Open Sprites Folder' : '📂 打开立绘目录', {
+    const openSpritesBtn = ui.button('', {
       size: 'sm',
       onClick: () => {
         void runAction('openSpritesFolder', []);
       },
     });
+    setIconContent(openSpritesBtn, 'folder-open', isEn ? 'Open Sprites Folder' : '打开立绘目录', 14);
     installActions.append(injectBtn, saveDirBtn, openSpritesBtn);
 
     // 把低频维护项（卸载、立绘更换工作流）收到二级折叠里
     const maintenanceDetails = ui.h('details', 'dl-secondary-box');
-    const maintenanceSummary = ui.h(
-      'summary',
+    const maintenanceSummary = makeIconSummary(
       'dl-secondary-summary',
-      isEn ? '🎨 Custom Sprites & Uninstall' : '🎨 自制立绘与维护',
+      'palette',
+      isEn ? 'Custom Sprites & Uninstall' : '自制立绘与维护',
+      15,
     );
     const maintenanceBody = ui.h('div', 'dl-secondary-body');
 
     const maintActions = ui.actions();
-    const openSpritesInnerBtn = ui.button(isEn ? 'Open Sprites Folder' : '📂 打开立绘根目录', {
+    const openSpritesInnerBtn = ui.button('', {
       variant: 'primary',
       size: 'sm',
       onClick: () => {
         void runAction('openSpritesFolder', []);
       },
     });
+    setIconContent(openSpritesInnerBtn, 'folder-open', isEn ? 'Open Sprites Folder' : '打开立绘根目录', 14);
     const restoreSpritesBtn = ui.button(isEn ? 'Restore Default Sprites' : '恢复默认立绘', {
       size: 'sm',
       onClick: () => {
@@ -345,7 +371,7 @@ const controlPanel = {
 
     const compCard = ui.h('div', 'dl-mode-card is-selected');
     const compHead = ui.h('div', 'dl-mode-card-head');
-    const compTitle = ui.h('span', 'dl-mode-card-title', isEn ? '🎮 Companion Mode' : '🎮 陪玩模式');
+    const compTitle = makeIconSpan('dl-mode-card-title', 'game-controller', isEn ? 'Companion Mode' : '陪玩模式', 16);
     const compBadge = makeUnPill(isEn ? 'Active' : '✓ 当前', 'mint');
     compHead.append(compTitle, compBadge);
     const compDesc = ui.h(
@@ -364,7 +390,7 @@ const controlPanel = {
 
     const apCard = ui.h('div', 'dl-mode-card is-ap');
     const apHead = ui.h('div', 'dl-mode-card-head');
-    const apTitle = ui.h('span', 'dl-mode-card-title', isEn ? '🤖 Autopilot' : '🤖 桌宠代玩');
+    const apTitle = makeIconSpan('dl-mode-card-title', 'robot', isEn ? 'Autopilot' : '桌宠代玩', 16);
     const apExpPill = makeUnPill(isEn ? 'Beta' : 'Beta · 实验性', 'amber');
     const apBadge = makeUnPill(isEn ? 'Active' : '✓ 当前', 'lavender');
     apBadge.hidden = true;
@@ -389,24 +415,26 @@ const controlPanel = {
     modeGrid.append(compCard, apCard);
 
     const modeStatusBar = ui.rowbar();
-    const modeLockPill = makeUnPill(isEn ? 'Switchable' : '🔓 可切换', 'mint');
+    const modeLockPill = makeUnPill(isEn ? 'Switchable' : '可切换', 'mint', 'lock-simple-open');
     const retryCountPill = makeUnPill(isEn ? 'Retries 0/5' : '连败计数 0/5', 'slate');
     modeStatusBar.append(modeLockPill, retryCountPill);
 
     const modeAdvDetails = ui.h('details', 'dl-secondary-box');
-    const modeAdvSummary = ui.h(
-      'summary',
+    const modeAdvSummary = makeIconSummary(
       'dl-secondary-summary',
-      isEn ? '⚙️ Autopilot Options & Risk Disclosure' : '⚙️ 代玩设置与风险声明',
+      'gear',
+      isEn ? 'Autopilot Options & Risk Disclosure' : '代玩设置与风险声明',
+      15,
     );
     const modeAdvBody = ui.h('div', 'dl-secondary-body');
 
     const riskBox = ui.h('details', 'dl-risk-box') as HTMLDetailsElement;
     riskBox.open = true;
-    const riskTitle = ui.h(
-      'summary',
+    const riskTitle = makeIconSummary(
       'dl-risk-title',
-      isEn ? '⚠️ Save & Guide-Path Disclosure' : '⚠️ 存档污染、引导线限制与作弊风险声明',
+      'warning',
+      isEn ? 'Save & Guide-Path Disclosure' : '存档污染、引导线限制与作弊风险声明',
+      15,
     );
     const riskList = ui.h('ul', 'dl-risk-list');
     const riskItems = isEn
@@ -534,8 +562,8 @@ const controlPanel = {
     const playbookSheet = ui.sheet({
       title: isEn ? 'Playbooks [Beta]' : '通关秘籍本 [Beta]',
       desc: isEn
-        ? 'Auto-drafted v1 from official Guide Path; highlights edited beats ✏️ and crash marks ✗. Off-guide diamonds, alternate endings, and broken official guides are unsupported.'
-        : '按内置引导线生成 v1，高亮显示修改拍点 ✏️ 与失误标记 ✗；不覆盖引导线外钻石、多结局与异常引导关。',
+        ? 'Auto-drafted v1 from official Guide Path; highlights edited beats and crash marks (✗). Off-guide diamonds, alternate endings, and broken official guides are unsupported.'
+        : '按内置引导线生成 v1，高亮显示修改拍点与失误标记（✗）；不覆盖引导线外钻石、多结局与异常引导关。',
     });
 
     const pbToolbar = ui.rowbar();
@@ -639,13 +667,14 @@ const controlPanel = {
         ? 'Style prompt for AI cue generation...'
         : '台词风格要求，由桌宠 AI 生成并写入...',
     });
-    const aiGenBtn = ui.button(isEn ? '✨ Ask AI to Generate Lines' : '✨ AI 生成整套台词', {
+    const aiGenBtn = ui.button('', {
       variant: 'primary',
       size: 'sm',
       onClick: () => {
         void onGenerateAi();
       },
     });
+    setIconContent(aiGenBtn, 'sparkle', isEn ? 'Ask AI to Generate Lines' : 'AI 生成整套台词', 14);
     const aiRow = ui.rowbar();
     aiRow.classList.add('dl-ai-row');
     aiRow.append(aiPromptInput, aiGenBtn);
@@ -758,14 +787,19 @@ const controlPanel = {
       title: isEn ? 'History & Catalog' : '战绩与歌单',
     });
     const histFilterBar = ui.h('div', 'dl-subtabs');
-    const histFilterMeta: Array<{ id: 'all' | 'companion' | 'autopilot'; zh: string; en: string }> = [
+    const histFilterMeta: Array<{ id: 'all' | 'companion' | 'autopilot'; zh: string; en: string; icon?: IconId }> = [
       { id: 'all', zh: '全部战绩', en: 'All Records' },
-      { id: 'companion', zh: '🎮 玩家手操', en: '🎮 Manual' },
-      { id: 'autopilot', zh: '🤖 桌宠代打', en: '🤖 Autopilot' },
+      { id: 'companion', zh: '玩家手操', en: 'Manual', icon: 'game-controller' },
+      { id: 'autopilot', zh: '桌宠代打', en: 'Autopilot', icon: 'robot' },
     ];
     const histFilterBtns = new Map<'all' | 'companion' | 'autopilot', HTMLButtonElement>();
     for (const fm of histFilterMeta) {
-      const fb = ui.h('button', `dl-tab-btn${fm.id === historyFilter ? ' is-active' : ''}`, isEn ? fm.en : fm.zh) as HTMLButtonElement;
+      const fb = ui.h('button', `dl-tab-btn${fm.id === historyFilter ? ' is-active' : ''}`) as HTMLButtonElement;
+      if (fm.icon) {
+        setIconContent(fb, fm.icon, isEn ? fm.en : fm.zh, 14);
+      } else {
+        fb.textContent = isEn ? fm.en : fm.zh;
+      }
       fb.type = 'button';
       fb.addEventListener('click', () => {
         historyFilter = fm.id;
@@ -973,9 +1007,10 @@ const controlPanel = {
       setUnPill(
         spriteProtectPill,
         customProtected
-          ? (isEn ? 'Custom Sprites Protected' : '🛡️ 已保护自制立绘')
+          ? (isEn ? 'Custom Sprites Protected' : '已保护自制立绘')
           : (isEn ? 'Bundled Sprites Active' : '默认立绘'),
         customProtected ? 'mint' : 'slate',
+        customProtected ? 'shield-check' : undefined,
       );
       spriteChips.replaceChildren();
       for (const slot of install.spriteFilesStatus ?? []) {
@@ -1158,12 +1193,12 @@ const controlPanel = {
       for (const h of filteredHistory) {
         const dText = h.totalDiamonds > 0 ? `${h.bestDiamonds} / ${h.totalDiamonds}` : `${h.bestDiamonds}`;
         const crashText = h.lastCrashPercents.length > 0 ? h.lastCrashPercents.map((p) => `${p}%`).join('、') : '—';
-        const modeText = h.playMode === 'autopilot'
-          ? (isEn ? '🤖 Autopilot' : '🤖 桌宠代打')
-          : (isEn ? '🎮 Manual' : '🎮 玩家手操');
+        const modeCell = h.playMode === 'autopilot'
+          ? makeIconSpan('', 'robot', isEn ? 'Autopilot' : '桌宠代打', 14)
+          : makeIconSpan('', 'game-controller', isEn ? 'Manual' : '玩家手操', 14);
         historyTable.addRow([
           h.levelTitle || h.level,
-          modeText,
+          modeCell,
           `${h.plays} / ${h.clears}`,
           `${h.bestPercent}%`,
           dText,
@@ -1226,8 +1261,8 @@ const controlPanel = {
           const opt = document.createElement('option');
           opt.value = item.level;
           opt.textContent = isEn
-            ? `${item.cleared ? '🏆 ' : ''}${item.levelTitle} · v${item.currentRevision} · ${item.stepCount} beats · ${item.mistakeCount} miss`
-            : `${item.cleared ? '🏆 ' : ''}《${item.levelTitle}》· v${item.currentRevision} · ${item.stepCount} 拍 · ${item.mistakeCount} 失误`;
+            ? `${item.cleared ? '[Cleared] ' : ''}${item.levelTitle} · v${item.currentRevision} · ${item.stepCount} beats · ${item.mistakeCount} miss`
+            : `${item.cleared ? '[已通关] ' : ''}《${item.levelTitle}》· v${item.currentRevision} · ${item.stepCount} 拍 · ${item.mistakeCount} 失误`;
           pbSelect.append(opt);
         }
         if (state.activePlaybook && !list.some((x) => x.level === state.activePlaybook!.level)) {
@@ -1271,12 +1306,13 @@ const controlPanel = {
         pbMetaPill,
         isEn
           ? (record.clearedWithRevision
-            ? `🏆 ${record.levelTitle} v${record.currentRevision} · Cleared`
+            ? `${record.levelTitle} v${record.currentRevision} · Cleared`
             : `${record.levelTitle} v${record.currentRevision} · ${record.mistakes.length} mistake(s)`)
           : (record.clearedWithRevision
-            ? `🏆 《${record.levelTitle}》v${record.currentRevision} · 已通关`
+            ? `《${record.levelTitle}》v${record.currentRevision} · 已通关`
             : `《${record.levelTitle}》v${record.currentRevision} · ${record.mistakes.length} 条失误`),
         record.clearedWithRevision ? 'mint' : 'lavender',
+        record.clearedWithRevision ? 'trophy' : undefined,
       );
 
       for (const r of [...record.revisions].reverse()) {
@@ -1298,9 +1334,10 @@ const controlPanel = {
       }
 
       const revStatusTag = rev.obsolete
-        ? (isEn ? `❌ v${rev.revision} Archive` : `❌ v${rev.revision} 旧版`)
-        : (isEn ? `📜 v${rev.revision} Active` : `📜 v${rev.revision} 当前`);
-      const sumTitle = ui.h('div', 'dl-pb-sum-title', `${revStatusTag} · ${rev.summary}`);
+        ? (isEn ? `v${rev.revision} Archive` : `v${rev.revision} 旧版`)
+        : (isEn ? `v${rev.revision} Active` : `v${rev.revision} 当前`);
+      const sumTitle = ui.h('div', 'dl-pb-sum-title');
+      setIconContent(sumTitle, rev.obsolete ? 'x-circle' : 'scroll', `${revStatusTag} · ${rev.summary}`, 15);
       pbSummaryBox.append(sumTitle);
       if (rev.mistakes.length > 0) {
         const mUl = ui.h('ul', 'dl-pb-mistakes');
@@ -1343,11 +1380,13 @@ const controlPanel = {
         const rootHit = rev.mistakes.find((m) => m.rootCauseStepId === step.id && m.failedStepId !== step.id);
         const row = ui.h('div', `dl-pb-step${crashHit || rootHit ? ' is-crash' : step.editedNote ? ' is-edited' : ''}`);
         const numSpan = ui.h('span', 'dl-pb-num', `#${step.id}`);
-        const actLabel = step.action === 'pause' ? '⏸️ Pause' : '👆 Tap';
+        const actIconId: IconId = step.action === 'pause' ? 'pause' : 'hand-tap';
+        const actLabel = step.action === 'pause' ? 'Pause' : 'Tap';
         const mainText = `[${step.time.toFixed(2)}s] ${actLabel}${step.note ? ` · ${step.note}` : ''}`;
 
         if (crashHit) {
-          const strike = ui.h('s', 'dl-pb-strike', mainText);
+          const strike = ui.h('s', 'dl-pb-strike');
+          setIconContent(strike, actIconId, mainText, 13);
           const badge = ui.h(
             'span',
             'dl-pb-crash-tag',
@@ -1357,20 +1396,22 @@ const controlPanel = {
           );
           row.append(numSpan, strike, badge);
         } else if (rootHit) {
-          const strike = ui.h('s', 'dl-pb-strike', mainText);
-          const badge = ui.h(
-            'span',
+          const strike = ui.h('s', 'dl-pb-strike');
+          setIconContent(strike, actIconId, mainText, 13);
+          const badge = makeIconSpan(
             'dl-pb-crash-tag',
+            'warning',
             isEn
-              ? `⚠️ Run #${rootHit.attempt} Drift Root${rootHit.rootCauseOffset !== undefined ? ` · ${rootHit.rootCauseOffset.toFixed(2)}u` : ''}${rootHit.fixedByRevision ? ` → v${rootHit.fixedByRevision}` : ''}`
-              : `⚠️ 第${rootHit.attempt}次首偏根因${rootHit.rootCauseOffset !== undefined ? ` · ${rootHit.rootCauseOffset.toFixed(2)}u` : ''}${rootHit.fixedByRevision ? ` → v${rootHit.fixedByRevision}` : ''}`,
+              ? `Run #${rootHit.attempt} Drift Root${rootHit.rootCauseOffset !== undefined ? ` · ${rootHit.rootCauseOffset.toFixed(2)}u` : ''}${rootHit.fixedByRevision ? ` → v${rootHit.fixedByRevision}` : ''}`
+              : `第${rootHit.attempt}次首偏根因${rootHit.rootCauseOffset !== undefined ? ` · ${rootHit.rootCauseOffset.toFixed(2)}u` : ''}${rootHit.fixedByRevision ? ` → v${rootHit.fixedByRevision}` : ''}`,
+            13,
           );
           row.append(numSpan, strike, badge);
         } else {
-          const txt = ui.h('span', 'dl-pb-main', mainText);
+          const txt = makeIconSpan('dl-pb-main', actIconId, mainText, 13);
           row.append(numSpan, txt);
           if (step.editedNote) {
-            row.append(ui.h('span', 'dl-pb-edit-tag', `✏️ ${step.editedNote}`));
+            row.append(makeIconSpan('dl-pb-edit-tag', 'pencil-simple', step.editedNote, 13));
           }
         }
         pbTimelineBox.append(row);
@@ -1421,8 +1462,9 @@ const controlPanel = {
 
       setUnPill(
         modeLockPill,
-        ap.modeLocked ? (isEn ? 'Locked in run' : '🔒 奔跑中已锁定') : (isEn ? 'Switchable' : '🔓 可切换'),
+        ap.modeLocked ? (isEn ? 'Locked in run' : '奔跑中已锁定') : (isEn ? 'Switchable' : '可切换'),
         ap.modeLocked ? 'sakura' : 'mint',
+        ap.modeLocked ? 'lock-simple' : 'lock-simple-open',
       );
 
       riskBox.open = !ap.riskAccepted;
@@ -1450,11 +1492,12 @@ const controlPanel = {
       setUnPill(
         scriptPill,
         ap.waitingScript
-          ? (isEn ? 'Writing Playbook...' : '⏳ 秘籍编写中')
+          ? (isEn ? 'Writing Playbook...' : '秘籍编写中')
           : ap.scriptReady
-            ? (isEn ? `Playbook v${ap.scriptRevision}` : `📜 秘籍 v${ap.scriptRevision}`)
+            ? (isEn ? `Playbook v${ap.scriptRevision}` : `秘籍 v${ap.scriptRevision}`)
             : (isEn ? 'Playbook Idle' : '秘籍待生成'),
         ap.scriptReady ? 'mint' : ap.waitingScript ? 'amber' : 'slate',
+        ap.waitingScript ? 'hourglass-medium' : ap.scriptReady ? 'scroll' : undefined,
       );
       setUnPill(
         retryCountPill,

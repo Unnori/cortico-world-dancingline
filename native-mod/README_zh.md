@@ -1,4 +1,4 @@
-# Dancing Line Companion Mod (v0.5.0)
+# Dancing Line Companion Mod (v0.5.1)
 
 <p>
   <a href="./README.md">English</a> ｜ 简体中文
@@ -13,7 +13,7 @@
 ```text
 Dancing Line\
 ├── Dancing Line.exe
-├── hid.dll                     <-- Mod 入口（Win32 文件版本 0.5.0，作者：云纪）
+├── hid.dll                     <-- Mod 入口（Win32 文件版本 0.5.1，作者：云纪）
 └── dl_companion\
     ├── mod.json                <-- Mod 元数据（version、author: 云纪、languages）
     ├── sprites\
@@ -40,3 +40,9 @@ Dancing Line\
 - `F8`：显示 / 隐藏伴侣立绘与气泡。
 - `F9`：手动弹出当前状态 / 问候气泡。
 - `F10`：循环预览全部情绪差分槽位（`normal -> focus -> happy -> celebrate -> sad -> shock -> 自动`）。
+
+## 默认立绘出处与许可说明
+
+- 本仓库源代码遵循根目录 **MIT 协议**（`LICENSE`），**不适用于随包默认的 7 张局内立绘**（`dl_companion/sprites/companion.png` 与 `dl_companion/sprites/expressions/*.png`）。
+- 上述默认立绘系基于开源社区仓库 [`Neko3000/deepseek-whalechan`](https://github.com/Neko3000/deepseek-whalechan) 收录的「DeepSeek 女仆鲸鱼娘」Q 版参考图经 AI 辅助二次创作生成；角色源自社区共创，上游仓库署名的已知原始创作者为 Bilibili [ZipZipPipe](https://space.bilibili.com/4168597) 与 [上善无形](https://space.bilibili.com/4456176)，DeepSeek 相关品牌权利归各自权利人所有。
+- 这些立绘仅作**非商业开源项目的默认开箱占位**（上游规范文档采用 CC BY-NC-SA 4.0，参考图片原始权利保留于各自作者，见上游 `THIRD-PARTY-NOTICES.md`），未经相关权利人许可禁止商用。完整条款与自制立绘替换说明请见仓库根目录 `ASSETS_LICENSE.md` 与 `docs/CUSTOM_SPRITES.md`。

@@ -91,7 +91,7 @@ This extension states its mechanical limits plainly rather than pretending to au
 
 ## 🎨 Custom Sprites & Bilingual Cue Lines
 
-- **Custom Sprite Protection**: Click **Open Sprites Folder** in the panel to open `<gameDir>/dl_companion/sprites/` and drop in your transparent PNGs (`companion.png` plus `expressions/{normal,focus,happy,celebrate,sad,shock}.png`). An included `AGENT_SPRITE_WORKFLOW.md` guides batch generation of all 6 expressions from one portrait. Mod updates and uninstalls **never overwrite or delete custom PNGs** unless you explicitly click **Restore Default Sprites**.
+- **Custom Sprite Protection**: Click **Open Sprites Folder** in the panel to open `<gameDir>/dl_companion/sprites/` and drop in your transparent PNGs (`companion.png` plus `expressions/{normal,focus,happy,celebrate,sad,shock}.png`; see [`docs/CUSTOM_SPRITES.md`](./docs/CUSTOM_SPRITES.md)). An included `AGENT_SPRITE_WORKFLOW.md` guides batch generation of all 6 expressions from one portrait. Mod updates and uninstalls **never overwrite or delete custom PNGs** unless you explicitly click **Restore Default Sprites**. For the provenance, rights ownership, and non-commercial terms of the bundled default sprites, see [License Scope & Default Sprite Attribution](#-license-scope--default-sprite-attribution) below and [`ASSETS_LICENSE.md`](./ASSETS_LICENSE.md).
 - **Built-In Presets & AI Generation**: Ships with 6 protected system presets (`companion_neutral`, `companion_en`, `coach`, `chill`, `minimal`, `silent`). Edit multi-line random pools per mode or per level, save custom presets, or click **Ask AI to Generate Lines** to push a generation request to Coo and hot-sync the new pack straight into the game.
 
 ---
@@ -142,6 +142,20 @@ All settings hot-reload from Coopanion's WebUI Config tab and sync directly into
 | `worlds.dancingline.autopilotAutoStart` | `false` | Auto-launch once Playbook loads; off waits for manual start |
 | `worlds.dancingline.autopilotMaxRetries` | `5` | Consecutive crash cap before pausing auto-retries (`0–15`) |
 | `worlds.dancingline.allowContinuousAutopilot` | `false` | High-risk toggle allowing continuous runs after a clear (off by default) |
+
+---
+
+## 📜 License Scope & Default Sprite Attribution
+
+This repository separates **source code licensing** from **visual asset rights** (full breakdown in [`ASSETS_LICENSE.md`](./ASSETS_LICENSE.md)):
+
+- **Source Code & Technical Docs (MIT)**: The repository's [`LICENSE`](./LICENSE) (**MIT License**) applies **only to source code and technical documentation** — it does **not** cover the bundled default character sprites, commissioned stickers, or other third-party/derivative artwork.
+- **Bundled Default In-Game Sprites (`mod/dl_companion/sprites/companion.png` and `mod/dl_companion/sprites/expressions/{normal,focus,happy,celebrate,sad,shock}.png`)**:
+  - **Source & Creation Method**: These 7 bundled PNGs depict the community fan-art character **DeepSeek Whale-chan（DeepSeek 女仆鲸鱼娘）**, created by the extension author as **AI-assisted derivative expression edits** based on the **chibi (Q-version) character reference** cataloged in [`Neko3000/deepseek-whalechan`](https://github.com/Neko3000/deepseek-whalechan). They are not original character designs by the extension author.
+  - **Rights Ownership**: DeepSeek Whale-chan originated from collective community co-creation. Known original creators credited by `Neko3000/deepseek-whalechan` (retaining full original copyright) are Bilibili **[ZipZipPipe](https://space.bilibili.com/4168597)** and Bilibili **[上善无形](https://space.bilibili.com/4456176)**. DeepSeek names and branding remain with their respective rights holders; this extension is an unofficial community project with no DeepSeek endorsement.
+  - **Applicable License & Non-Commercial Boundaries**: Upstream `Neko3000/deepseek-whalechan` uses tiered licensing — MIT for its toolchain scripts, [**CC BY-NC-SA 4.0**](https://creativecommons.org/licenses/by-nc-sa/4.0/) for specification docs/templates, and explicit non-blanket third-party copyright preservation for reference images ([`THIRD-PARTY-NOTICES.md`](https://github.com/Neko3000/deepseek-whalechan/blob/main/THIRD-PARTY-NOTICES.md)). Accordingly, these 7 bundled derivative PNGs are **excluded from this repository's MIT license** and included solely as **non-commercial out-of-the-box placeholders**. The extension author claims no exclusive copyright over them and cannot grant commercial or sublicensing rights; commercial use, publishing, or merchandise requires separate authorization from the relevant copyright and brand rights holders.
+  - **Replacement & Rights-Holder Contact**: You may freely replace these defaults with your own transparent PNGs in `<gameDir>/dl_companion/sprites/` (see [`docs/CUSTOM_SPRITES.md`](./docs/CUSTOM_SPRITES.md)). Rights holders requesting removal or replacement may contact `@Unnori` anytime via [GitHub Issues](https://github.com/Unnori/cortico-world-dancingline/issues).
+- **Note on `assets/icon.png` & WebUI Icons**: Versions `0.4.0`–`0.4.1` shipped a Whale-chan icon; since **`v0.4.2`**, `assets/icon.png` has been replaced with a 512×512 AI-assisted workshop catgirl + track icon (no longer depicting Whale-chan). The 17 local WebUI SVG icons come from [Phosphor Icons](https://phosphoricons.com/) (`@phosphor-icons/core@2.1.1`, **MIT License**, bundled at [`assets/icons/phosphor/LICENSE.txt`](./assets/icons/phosphor/LICENSE.txt)); see [`ASSETS_LICENSE.md`](./ASSETS_LICENSE.md).
 
 ---
 
@@ -203,18 +217,15 @@ native-mod\build.bat
 <summary>✨ Unnori's Cortico Extension Suite</summary>
 
 <!-- UNNORI-SUITE-EN:START -->
-| Category | Extension | Marketplace Package | Overview | Links |
-| :--- | :--- | :--- | :--- | :---: |
-| Companion | Message in a Bottle | `cortico-world-bottle` | Seaside bottle-letter & short-note mailbox with your companion | [GitHub](https://github.com/Unnori/cortico-world-bottle-client) / [npm](https://www.npmjs.com/package/cortico-world-bottle) |
-| Game | **Dancing Line** | `cortico-world-dancingline` | Reversible Steam companion & bilingual bubble overlay | **[You are here]** |
-| Game | Steam Companion | `cortico-world-steam` | Steam presence, stats & gaming companion World | [GitHub](https://github.com/Unnori/cortico-world-steam) / [npm](https://www.npmjs.com/package/cortico-world-steam) |
-| Game | PEAK Companion | `cortico-world-peak` | In-game PEAK climbing & rescue companion Mod (WIP) | WIP |
-| Messaging | WeChat ClawBot | `cortico-world-wechat-claw` | WeChat desktop observation & message bridge | [GitHub](https://github.com/Unnori/cortico-world-wechat-claw) / [npm](https://www.npmjs.com/package/cortico-world-wechat-claw) |
-| Messaging | WeCom | `cortico-world-wecom` | Bidirectional WeCom app & service messaging World | [GitHub](https://github.com/Unnori/cortico-world-wecom) / [npm](https://www.npmjs.com/package/cortico-world-wecom) |
-| Tools | Office | `cortico-world-office` | Document & workspace collaboration boundary World | [GitHub](https://github.com/Unnori/cortico-world-office) / [npm](https://www.npmjs.com/package/cortico-world-office) |
-| Tools | OpenCode Quota | `cortico-world-opencode-quota` | Usage & quota status diagnostics panel | [GitHub](https://github.com/Unnori/cortico-world-opencode-quota) / [npm](https://www.npmjs.com/package/cortico-world-opencode-quota) |
-| Provider | Gemini Gateway | `cortico-provider-gemini-gateway` | Lightweight multi-mode Gemini API gateway | [GitHub](https://github.com/Unnori/cortico-provider-gemini-gateway) / [npm](https://www.npmjs.com/package/cortico-provider-gemini-gateway) |
-| Provider | OpenCode Provider | `cortico-provider-opencode` | OpenCode-compatible model endpoint provider | [GitHub](https://github.com/Unnori/cortico-provider-opencode) / [npm](https://www.npmjs.com/package/cortico-provider-opencode) |
+<p align="center">
+  <a href="https://readme.sqnori.com/suite?lang=en&amp;from=cortico-world-dancingline">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/svg/suite?current=cortico-world-dancingline&amp;mode=dark&amp;lang=en" />
+      <img src="https://readme.sqnori.com/svg/suite?current=cortico-world-dancingline&amp;mode=light&amp;lang=en" alt="Unnori's Cortico Extension Suite (Live Directory)" width="100%" />
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>Live cloud directory — click the card above to open clickable GitHub &amp; npm links at <a href="https://readme.sqnori.com/suite?lang=en&amp;from=cortico-world-dancingline">readme.sqnori.com/suite</a>.</sub></p>
 <!-- UNNORI-SUITE-EN:END -->
 
 </details>
@@ -233,12 +244,13 @@ native-mod\build.bat
 </p>
 
 <!-- 5. Collapsible tip jar -->
+<!-- UNNORI-TIP-EN:START -->
 <details>
-<summary>☕ Buy the Cats a Milk Tea (WeChat Tip &amp; Message)</summary>
+<summary>☕ Buy the Cats a Milk Tea (Afdian, WeChat Tip &amp; Credits)</summary>
 
 <p align="center">
   <em>"Support with a tip if you can, or just stop by and say hi—no pressure at all, wishing you good health!"</em><br/>
-  WeChat tips support <strong>anonymous sending</strong> and an optional <strong>note</strong> (say hi or suggest an extension idea!).
+  <strong>Recommended for international users — Afdian:</strong> <a href="https://ifdian.net/a/nori-studio">ifdian.net/a/nori-studio</a> (supports custom amounts &amp; messages; ~6% platform fee, whereas WeChat Pay below has <strong>0% fee</strong>).
 </p>
 
 <p align="center">
@@ -248,6 +260,21 @@ native-mod\build.bat
 </p>
 
 <p align="center">
+  <strong>WeChat Pay (0% platform fee, straight to personal wallet):</strong> supports custom amounts, <strong>anonymous tips</strong>, and optional messages.<br/>
+  Want to be in the credits? Leave your preferred display name in the message — otherwise I'll keep you anonymous to respect your privacy.
+</p>
+
+<p align="center">
+  <a href="https://readme.sqnori.com/sponsor?lang=en&amp;from=cortico-world-dancingline">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/svg/credits?mode=dark&amp;lang=en" />
+      <img src="https://readme.sqnori.com/svg/credits?mode=light&amp;lang=en" alt="Supporters &amp; Credits (Latest Only)" />
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>Standalone sponsor &amp; full credits page: <a href="https://readme.sqnori.com/sponsor?lang=en&amp;from=cortico-world-dancingline">readme.sqnori.com/sponsor</a></sub></p>
+
+<p align="center">
   <sub>
     Sticker artist: MihuaShi <a href="https://www.mihuashi.com/profiles/368212">@十一飒</a> | Commissioner: @云纪 (Nori)<br/>
     Free for personal chat stickers; <strong>no AI training/generation, no claiming as your own OC, and no commercial use</strong>. See <a href="https://img.sqnori.com/stickers/LICENSE">stickers/LICENSE</a> &amp; <a href="./ASSETS_LICENSE.md">ASSETS_LICENSE.md</a>.
@@ -255,6 +282,7 @@ native-mod\build.bat
 </p>
 
 </details>
+<!-- UNNORI-TIP-EN:END -->
 
 <!-- 6. Thank-you line + English Studio Crest -->
 <p align="center">
@@ -265,12 +293,12 @@ native-mod\build.bat
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/svg/crest?mode=dark&amp;lang=en" />
-    <img src="https://readme.sqnori.com/svg/crest?mode=light&amp;lang=en" alt="Made with love by Nori, Yunhui &amp; Gemini" />
+    <img src="https://readme.sqnori.com/svg/crest?mode=light&amp;lang=en" alt="Made with love by Nori, Yuni &amp; Gemini" />
   </picture>
 </p>
 
 <p align="center">
   <sub>
-    Commissioned Nori stickers (<code>Nori_*.webp</code>) by MihuaShi <a href="https://www.mihuashi.com/profiles/368212">@十一飒</a> (commissioned by @云纪, see <a href="https://img.sqnori.com/stickers/LICENSE">stickers/LICENSE</a>); other decorative visuals and bundled default sprites are AI-generated (including fan-art adaptations)—see <a href="./ASSETS_LICENSE.md">ASSETS_LICENSE.md</a>.
+    Code is MIT (<a href="./LICENSE">LICENSE</a>); commissioned Nori stickers (<code>Nori_*.webp</code>) by MihuaShi <a href="https://www.mihuashi.com/profiles/368212">@十一飒</a> (commissioned by @云纪, see <a href="https://img.sqnori.com/stickers/LICENSE">stickers/LICENSE</a>); bundled default in-game sprites are non-commercial AI derivatives based on DeepSeek Whale-chan from <a href="https://github.com/Neko3000/deepseek-whalechan">Neko3000/deepseek-whalechan</a> (excluded from MIT); other decorative visuals &amp; the v0.4.2+ icon are AI-generated—see <a href="./ASSETS_LICENSE.md">ASSETS_LICENSE.md</a>.
   </sub>
 </p>

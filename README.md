@@ -91,7 +91,7 @@
 
 ## 🎨 自制立绘与双语台词池
 
-- **保护自制立绘**：点击面板中的 **「打开立绘目录」** 直达 `<游戏目录>/dl_companion/sprites/`，放入透明 PNG（`companion.png` 与 `expressions/{normal,focus,happy,celebrate,sad,shock}.png`）即可换装；目录内附带 `AGENT_SPRITE_WORKFLOW.md` 支持单图批量生成 6 套表情差分。更新或清空注入时**绝不覆盖或删除你的自制 PNG**，仅在你显式确认「恢复默认立绘」时重置。
+- **保护自制立绘**：点击面板中的 **「打开立绘目录」** 直达 `<游戏目录>/dl_companion/sprites/`，放入透明 PNG（`companion.png` 与 `expressions/{normal,focus,happy,celebrate,sad,shock}.png`）即可换装（详阅 [`docs/CUSTOM_SPRITES.md`](./docs/CUSTOM_SPRITES.md)）；目录内附带 `AGENT_SPRITE_WORKFLOW.md` 支持单图批量生成 6 套表情差分。更新或清空注入时**绝不覆盖或删除你的自制 PNG**，仅在你显式确认「恢复默认立绘」时重置。随包默认立绘的来源、权利归属与非商业许可边界详见下方「[许可范围与默认立绘版权归属](#-许可范围与默认立绘版权归属)」与 [`ASSETS_LICENSE.md`](./ASSETS_LICENSE.md)。
 - **台词预设与 AI 生成**：内置 `companion_neutral`（元气中文）、`companion_en`（英文）、`coach`（节奏教练）、`chill`（佛系陪听）、`minimal`（极简提示）、`silent`（纯静默）6 套受保护系统预设；支持分模式（陪玩 / 代玩）与分关卡多句随机池编辑、另存自制预设，也可在面板点击「AI 生成整套台词」推送请求让 Coo 直接生成并热同步至游戏。
 
 ---
@@ -142,6 +142,20 @@
 | `worlds.dancingline.autopilotAutoStart` | `false` | 秘籍就绪后是否自动发车；默认关闭，等待手动开始 |
 | `worlds.dancingline.autopilotMaxRetries` | `5` | 代玩单关连续失误自动重跑上限（`0~15`） |
 | `worlds.dancingline.allowContinuousAutopilot` | `false` | 高风险开关：默认通关即停手，开启后允许连续推进下一关 |
+
+---
+
+## 📜 许可范围与默认立绘版权归属
+
+本仓库采取**代码与美术素材分层许可**，完整明细见 [`ASSETS_LICENSE.md`](./ASSETS_LICENSE.md)：
+
+- **代码与技术文档（MIT）**：根目录 [`LICENSE`](./LICENSE) 声明的 **MIT 协议仅适用于本扩展源代码与技术文档**，不涵盖随包默认角色立绘、画师约稿表情包及其他第三方/二创视觉素材。
+- **随包默认局内立绘（`mod/dl_companion/sprites/companion.png` 及 `mod/dl_companion/sprites/expressions/{normal,focus,happy,celebrate,sad,shock}.png`）**：
+  - **立绘来源与制作方式**：上述 7 张默认立绘描绘的是社区二创角色 **「DeepSeek 女仆鲸鱼娘（DeepSeek Whale-chan）」**，系扩展作者参考开源社区仓库 **[Neko3000/deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan)** 收录的 **Q 版（Chibi）角色设定与参考图**，经 **AI 辅助二次创作生成**的 6 套表情差分，并非作者原创角色设计。
+  - **权利归属**：鲸鱼娘角色形象源于广大网友与开源社区的集体共创；上游仓库署名的已知原始创作者为 Bilibili **[ZipZipPipe](https://space.bilibili.com/4168597)** 与 Bilibili **[上善无形](https://space.bilibili.com/4456176)**（原始著作权完整归原作者所有）。相关 DeepSeek 名称与品牌元素归各自权利人所有，本扩展为非官方社区项目，不代表官方认可。
+  - **适用许可与非商业边界**：上游仓库 `Neko3000/deepseek-whalechan` 仅脚本代码为 MIT、规范文档与模板为 [**CC BY-NC-SA 4.0**](https://creativecommons.org/licenses/by-nc-sa/4.0/)，且其 [`THIRD-PARTY-NOTICES.md`](https://github.com/Neko3000/deepseek-whalechan/blob/main/THIRD-PARTY-NOTICES.md) 明确说明参考图片不自动纳入 MIT 或 CC 授权。本扩展附带的这 7 张二创差分**不适用本仓库 MIT 许可**，仅作**非商业开源项目的默认开箱占位**；作者不主张独占版权，亦无法授予商业使用或再许可权限，禁止用于任何商业盈利、商业出版或付费衍生品。
+  - **自定义替换与权利人联系**：你可以随时在 `<游戏目录>/dl_companion/sprites/` 替换为自己的透明 PNG 立绘（详见 [`docs/CUSTOM_SPRITES.md`](./docs/CUSTOM_SPRITES.md)）；如相关权利人希望下架或替换默认立绘，请通过 [GitHub Issues](https://github.com/Unnori/cortico-world-dancingline/issues) 联系 `@Unnori` 处理。
+- **关于 `assets/icon.png` 与 WebUI 矢量图标**：`0.4.0`–`0.4.1` 历史版本曾使用鲸鱼娘图标；自 **`v0.4.2`** 起已更换为 512×512 AI 辅助生成的作坊猫耳与赛道方块图标（不再包含鲸鱼娘形象）。WebUI 内置的 17 枚本地 SVG 界面图标源自 [Phosphor Icons](https://phosphoricons.com/)（`@phosphor-icons/core@2.1.1`，MIT 许可，原文随包见 [`assets/icons/phosphor/LICENSE.txt`](./assets/icons/phosphor/LICENSE.txt)），详见 [`ASSETS_LICENSE.md`](./ASSETS_LICENSE.md)。
 
 ---
 
@@ -203,18 +217,15 @@ native-mod\build.bat
 <summary>✨ 云纪的 Cortico 扩展家族（Unnori Suite）</summary>
 
 <!-- UNNORI-SUITE:START -->
-| 分类 | 扩展 | 扩展市场包名 | 简介 | 链接 |
-| :--- | :--- | :--- | :--- | :---: |
-| 陪伴 | 漂流瓶 (Bottle) | `cortico-world-bottle` | 和桌宠一起写信、捞信、回信与留小纸条的海边信箱 | [GitHub](https://github.com/Unnori/cortico-world-bottle-client) / [npm](https://www.npmjs.com/package/cortico-world-bottle) |
-| 游戏 | **跳舞的线 (Dancing Line)** | `cortico-world-dancingline` | 可逆 Steam 注入与双语立绘气泡陪玩伴侣 | **[已在此处]** |
-| 游戏 | Steam 伴侣 | `cortico-world-steam` | Steam 状态感知、战绩汇报与游戏陪伴工具集 | [GitHub](https://github.com/Unnori/cortico-world-steam) / [npm](https://www.npmjs.com/package/cortico-world-steam) |
-| 游戏 | PEAK 爬山伴侣 | `cortico-world-peak` | 深入 PEAK 游戏内协助攀爬与救援的桌宠 Mod（开发中） | 开发中 |
-| 通讯 | 微信 ClawBot | `cortico-world-wechat-claw` | 微信桌面端消息观察与对话桥接 | [GitHub](https://github.com/Unnori/cortico-world-wechat-claw) / [npm](https://www.npmjs.com/package/cortico-world-wechat-claw) |
-| 通讯 | 企业微信 WeCom | `cortico-world-wecom` | 企业微信应用双向消息与客服通道 | [GitHub](https://github.com/Unnori/cortico-world-wecom) / [npm](https://www.npmjs.com/package/cortico-world-wecom) |
-| 工具 | Office 办公 | `cortico-world-office` | 文档与应用协作陪伴边界扩展 | [GitHub](https://github.com/Unnori/cortico-world-office) / [npm](https://www.npmjs.com/package/cortico-world-office) |
-| 工具 | OpenCode Quota | `cortico-world-opencode-quota` | 用量与配额状态诊断面板 | [GitHub](https://github.com/Unnori/cortico-world-opencode-quota) / [npm](https://www.npmjs.com/package/cortico-world-opencode-quota) |
-| 模型 | Gemini Gateway | `cortico-provider-gemini-gateway` | 多姿势接入 Gemini 能力的轻量网关端点 | [GitHub](https://github.com/Unnori/cortico-provider-gemini-gateway) / [npm](https://www.npmjs.com/package/cortico-provider-gemini-gateway) |
-| 模型 | OpenCode Provider | `cortico-provider-opencode` | 面向 OpenCode 协议兼容的模型接入端 | [GitHub](https://github.com/Unnori/cortico-provider-opencode) / [npm](https://www.npmjs.com/package/cortico-provider-opencode) |
+<p align="center">
+  <a href="https://readme.sqnori.com/suite?from=cortico-world-dancingline">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/svg/suite?current=cortico-world-dancingline&amp;mode=dark" />
+      <img src="https://readme.sqnori.com/svg/suite?current=cortico-world-dancingline&amp;mode=light" alt="云纪的 Cortico 扩展家族（实时目录）" width="100%" />
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>云端实时热更新 — 点击上方卡片打开可点击的 GitHub / npm 传送门：<a href="https://readme.sqnori.com/suite?from=cortico-world-dancingline">readme.sqnori.com/suite</a></sub></p>
 <!-- UNNORI-SUITE:END -->
 
 </details>
@@ -233,12 +244,13 @@ native-mod\build.bat
 </p>
 
 <!-- 5. 折叠微信赞赏区 -->
+<!-- UNNORI-TIP:START -->
 <details>
-<summary>☕ 请猫猫喝杯奶茶（微信赞赏与留言）</summary>
+<summary>☕ 请猫猫喝杯奶茶（微信赞赏 · 爱发电与鸣谢名单）</summary>
 
 <p align="center">
   <em>“有钱的捧个钱场，没钱的捧个人场～啥都不捧也可以～祝身体倍儿棒！”</em><br/>
-  微信扫码赞赏时<strong>可以选择匿名</strong>，也欢迎顺手<strong>留下一句话</strong>（打个招呼或点播想看的扩展都行～）
+  <strong>优先推荐微信赞赏（0% 平台抽成，直接到账个人钱包）</strong>；微信扫码可<strong>自定义金额</strong>并选择<strong>匿名</strong>或<strong>留言</strong>。
 </p>
 
 <p align="center">
@@ -248,6 +260,21 @@ native-mod\build.bat
 </p>
 
 <p align="center">
+  也可前往官方爱发电支持（约 6% 平台抽成，同样支持自定义与留言）：<a href="https://ifdian.net/a/nori-studio">ifdian.net/a/nori-studio</a><br/>
+  想上鸣谢名单的朋友，请在打赏/发电留言中写下希望展示的昵称；未留言则默认匿名致谢（保护隐私）。
+</p>
+
+<p align="center">
+  <a href="https://readme.sqnori.com/sponsor?from=cortico-world-dancingline">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://readme.sqnori.com/svg/credits?mode=dark" />
+      <img src="https://readme.sqnori.com/svg/credits?mode=light" alt="鸣谢名单（仅展示最新几位）" />
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>独立赞助与完整鸣谢页（双语同步）：<a href="https://readme.sqnori.com/sponsor?from=cortico-world-dancingline">readme.sqnori.com/sponsor</a></sub></p>
+
+<p align="center">
   <sub>
     右侧表情包画师：米画师 <a href="https://www.mihuashi.com/profiles/368212">@十一飒</a> ｜ 约稿人：@云纪<br/>
     允许日常聊天用作表情包，<strong>严禁 AI 生图/训练投喂、冒作个人 OC 或任何商业用途</strong>，完整条款见 <a href="https://img.sqnori.com/stickers/LICENSE">stickers/LICENSE</a> 与 <a href="./ASSETS_LICENSE.md">ASSETS_LICENSE.md</a>。
@@ -255,6 +282,7 @@ native-mod\build.bat
 </p>
 
 </details>
+<!-- UNNORI-TIP:END -->
 
 <!-- 6. 轻量撒花感谢语 + 三 OC 联名署名章 + 分层版权一行说明 -->
 <p align="center">
@@ -271,6 +299,6 @@ native-mod\build.bat
 
 <p align="center">
   <sub>
-    云纪表情包（<code>Nori_*.webp</code>）画师：米画师 <a href="https://www.mihuashi.com/profiles/368212">@十一飒</a>（约稿人 @云纪，见 <a href="https://img.sqnori.com/stickers/LICENSE">stickers/LICENSE</a>）；其余装饰配图与默认立绘均为 AI 辅助生成（含二创改造形象），详见 <a href="./ASSETS_LICENSE.md">ASSETS_LICENSE.md</a>。
+    代码遵循 MIT（<a href="./LICENSE">LICENSE</a>）；云纪表情包（<code>Nori_*.webp</code>）画师：米画师 <a href="https://www.mihuashi.com/profiles/368212">@十一飒</a>（约稿人 @云纪，见 <a href="https://img.sqnori.com/stickers/LICENSE">stickers/LICENSE</a>）；随包默认局内立绘系基于 <a href="https://github.com/Neko3000/deepseek-whalechan">Neko3000/deepseek-whalechan</a> 的鲸鱼娘 Q 版形象 AI 二创（仅限非商业占位，不适用 MIT）；其余装饰配图与新版图标均为 AI 辅助生成，详见 <a href="./ASSETS_LICENSE.md">ASSETS_LICENSE.md</a>。
   </sub>
 </p>

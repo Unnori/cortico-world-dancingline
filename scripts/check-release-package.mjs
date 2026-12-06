@@ -69,6 +69,10 @@ if (pkg.main) requireNonEmpty(pkg.main, 'main entry');
 if (pkg.cortico?.icon) requireNonEmpty(pkg.cortico.icon, 'cortico.icon');
 if (pkg.cortico?.describe) requireNonEmpty(pkg.cortico.describe, 'cortico.describe');
 
+for (const docPath of ['README.md', 'README_en.md', 'CHANGELOG.md', 'ASSETS_LICENSE.md', 'LICENSE', 'assets/icons/phosphor/LICENSE.txt']) {
+  requireNonEmpty(docPath, `release doc (${docPath})`);
+}
+
 for (const field of ['webUiClient', 'webUiStyle']) {
   const rel = pkg.cortico?.[field];
   if (!rel) continue;

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.3
+
+- **默认立绘出处、权利归属与分层许可补充**：
+  - 在 `README.md`、`README_en.md`、`ASSETS_LICENSE.md`、`docs/CUSTOM_SPRITES.md`、`mod/dl_companion/sprites/expressions/README.txt` 与 `native-mod/README*.md` 明确写明随包 7 张默认局内立绘（`companion.png` 及 6 张 `expressions/*.png`）的来源为 [`Neko3000/deepseek-whalechan`](https://github.com/Neko3000/deepseek-whalechan) 收录的「DeepSeek 女仆鲸鱼娘」Q 版参考图经 AI 辅助二创生成。
+  - 完整署名上游已知原始创作者（Bilibili `ZipZipPipe`、`上善无形`）与社区共创背景及 DeepSeek 品牌权属声明，并明确区分本仓库 `LICENSE`（MIT 仅覆盖源代码与技术文档）与随包默认立绘的非商业占位边界（上游文档采用 CC BY-NC-SA 4.0、参考图保留第三方原始权利，均不适用 MIT）。
+  - 明确说明 `assets/icon.png` 自 `v0.4.2` 起已替换为作坊新版 512×512 图标，不再包含鲸鱼娘形象；同步修正 `native-mod/README*.md` 版本标注为 `v0.5.1`。
+- **Unnori 开发与发布规范对齐**：
+  - 将 WebUI 面板内全部 Unicode Emoji 迁移为 17 枚本地 Phosphor Duotone SVG 矢量图标（`src/webui/icons*.ts`，经 `document.createElementNS` + `currentColor` 本地零外网渲染，随包附带 `assets/icons/phosphor/LICENSE.txt` MIT 许可原文并在 `ASSETS_LICENSE.md` 声明）。
+  - 将双语 README 底部扩展家族与赞赏鸣谢区升级为最新云端热更新 `UNNORI-SUITE` 卡片与 `UNNORI-TIP`（微信赞赏 + 爱发电 + 云端鸣谢名单）标准槽位。
+  - 强化 `scripts/check-release-package.mjs`，新增对 `README.md`、`README_en.md`、`CHANGELOG.md`、`ASSETS_LICENSE.md`、`LICENSE` 与 `assets/icons/phosphor/LICENSE.txt` 非空打包的强制校验。
+
 ## 0.4.2
 
 - **浅/深双主题轻融合 WebUI 改造**：

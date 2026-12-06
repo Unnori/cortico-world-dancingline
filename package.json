@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-dancingline",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "type": "module",
   "description": "《跳舞的线》（Dancing Line）Cortico World 扩展：一键向 Steam 版可逆注入透明立绘与台词气泡浮层，实现陪玩互动、节拍预警、自动分模式记录战绩并在结算后向桌宠回报，同时支持自制立绘、台词预设与实验性引导线代打。",
   "author": "云纪 & 云洄",
@@ -35,8 +35,8 @@
     "displayName": "跳舞的线",
     "icon": "assets/icon.png",
     "describe": "describe.json",
-    "webUiClient": "dist/webui-c150cd974b39.js",
-    "webUiStyle": "dist/webui-bc01d33a4ceb.css",
+    "webUiClient": "dist/webui-712fad1b7344.js",
+    "webUiStyle": "dist/webui-a195ba6419d5.css",
     "tags": [
       "game",
       "external-setup",
@@ -56,8 +56,8 @@
   },
   "files": [
     "assets/icon.png",
-    "dist/webui-c150cd974b39.js",
-    "dist/webui-bc01d33a4ceb.css",
+    "dist/webui-712fad1b7344.js",
+    "dist/webui-a195ba6419d5.css",
     "docs",
     "mod",
     "src",
@@ -66,7 +66,8 @@
     "README_en.md",
     "CHANGELOG.md",
     "ASSETS_LICENSE.md",
-    "LICENSE"
+    "LICENSE",
+    "assets/icons/phosphor"
   ],
   "scripts": {
     "build:webui": "node scripts/build-webui.mjs",
@@ -84,6 +85,7 @@
     "@types/node": "^22.10.0",
     "@types/ws": "^8.5.13",
     "cortico": "^0.2.13",
+    "esbuild": "^0.24.2",
     "jsdom": "^25.0.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",

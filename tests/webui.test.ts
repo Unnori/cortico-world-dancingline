@@ -243,7 +243,15 @@ function makeMockUi(doc: Document, signal: AbortSignal) {
         body,
         addRow: (cells: unknown[]) => {
           const tr = h('tr');
-          for (const c of cells) tr.append(h('td', '', String(c ?? '')));
+          for (const c of cells) {
+            if (c && typeof c === 'object' && 'nodeType' in c) {
+              const td = h('td');
+              td.append(c as Node);
+              tr.append(td);
+            } else {
+              tr.append(h('td', '', String(c ?? '')));
+            }
+          }
           body.append(tr);
           return tr;
         },
@@ -294,6 +302,7 @@ beforeAll(async () => {
   const builtJs = readFileSync(clientPath, 'utf8');
   const builtCss = readFileSync(stylePath, 'utf8');
   expect(builtJs).not.toMatch(/^\s*import\s+[^;]+from\s+['"][^'"]+['"]/m);
+  expect(builtJs).not.toMatch(/[\u{1F300}-\u{1FAFF}]|\u26A0|\u2728|\u2705|\u274C/u);
   expect(builtCss).toContain(':root[data-color-mode="dark"] .un-dl-root');
   expect(builtCss).toContain('var(--sheet');
   expect(builtCss).toContain('var(--un-dl-sky-fill)');
@@ -346,6 +355,10 @@ describe('DancingLine WebUI control panel', () => {
     expect(calls.some((c) => c.method === 'state')).toBe(true);
     expect(root.querySelector('.un-dl-root')).not.toBeNull();
     expect(root.querySelector('.un-dl-svg-wrap svg')).not.toBeNull();
+    const localIcons = root.querySelectorAll('svg.un-dl-ico');
+    expect(localIcons.length).toBeGreaterThan(5);
+    expect(localIcons[0]!.getAttribute('viewBox')).toBe('0 0 256 256');
+    expect(localIcons[0]!.getAttribute('fill')).toBe('currentColor');
     expect(root.textContent).toContain('已注入 v0.3.0');
     expect(root.textContent).toContain('海滩');
     expect(root.textContent).toContain('42%');
@@ -611,9 +624,9 @@ describe('DancingLine WebUI control panel', () => {
     expect(calls.some((c) => c.method === 'openSpritesFolder')).toBe(true);
 
     // History filter switches between Manual and Autopilot rows cleanly
-    const apFilterBtn = Array.from(noCogRoot.querySelectorAll('button')).find((b) => b.textContent === '🤖 桌宠代打') as HTMLButtonElement;
+    const apFilterBtn = Array.from(noCogRoot.querySelectorAll('button')).find((b) => b.textContent === '桌宠代打') as HTMLButtonElement;
     apFilterBtn.click();
-    expect(noCogRoot.textContent).toContain('🤖 桌宠代打');
+    expect(noCogRoot.textContent).toContain('桌宠代打');
     expect(noCogRoot.querySelectorAll('tbody tr').length).toBeGreaterThan(0);
 
     // Populated catalog and history tables must NOT keep an empty placeholder row
@@ -659,7 +672,8 @@ describe('DancingLine WebUI control panel', () => {
     expect(root.textContent).toContain('Vivid Companion (EN)');
     expect(root.textContent).toContain('· Cleared');
     expect(root.textContent).toContain('✓Active');
-    expect(root.textContent).toContain('📜 v2 Active');
+    expect(root.textContent).toContain('v2 Active');
+    expect(root.querySelector('.dl-pb-sum-title svg.un-dl-ico')).not.toBeNull();
     expect(root.textContent).toContain('Checkpoint #1');
     const v1Btn = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.startsWith('v1')) as HTMLButtonElement;
     v1Btn.click();

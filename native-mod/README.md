@@ -1,4 +1,4 @@
-# Dancing Line Companion Mod (v0.5.0)
+# Dancing Line Companion Mod (v0.5.1)
 
 <p>
   English ｜ <a href="./README_zh.md">简体中文</a>
@@ -13,7 +13,7 @@ A Windows x64 overlay Mod (`hid.dll`) for Steam **Dancing Line** rendering a 2D 
 ```text
 Dancing Line\
 ├── Dancing Line.exe
-├── hid.dll                     <-- Mod entry (Win32 FileVersion 0.5.0, Author: 云纪)
+├── hid.dll                     <-- Mod entry (Win32 FileVersion 0.5.1, Author: 云纪)
 └── dl_companion\
     ├── mod.json                <-- Mod metadata (version, author: 云纪, languages)
     ├── sprites\
@@ -40,3 +40,9 @@ Dancing Line\
 - `F8`: Show / hide companion sprite and speech bubbles.
 - `F9`: Trigger a manual greeting or status bubble.
 - `F10`: Cycle through expression sprite slots (`normal -> focus -> happy -> celebrate -> sad -> shock -> auto`).
+
+## Default Sprite Attribution & License
+
+- Source code follows the repository's **MIT License** (`LICENSE`), which does **not** cover the bundled default sprites (`dl_companion/sprites/companion.png` and `dl_companion/sprites/expressions/*.png`).
+- Those 7 bundled default PNGs are AI-assisted derivative expression edits based on the chibi reference of **DeepSeek Whale-chan** from [`Neko3000/deepseek-whalechan`](https://github.com/Neko3000/deepseek-whalechan) (known original creators credited upstream: Bilibili [ZipZipPipe](https://space.bilibili.com/4168597) and [上善无形](https://space.bilibili.com/4456176); DeepSeek branding belongs to its respective rights holders).
+- They are included strictly as **non-commercial out-of-the-box placeholders** (upstream spec docs are CC BY-NC-SA 4.0 and reference artwork retains third-party rights per upstream `THIRD-PARTY-NOTICES.md`). Commercial use is prohibited without separate permission. See `ASSETS_LICENSE.md` and `docs/CUSTOM_SPRITES.md` in the repository root for full terms and custom sprite replacement instructions.
